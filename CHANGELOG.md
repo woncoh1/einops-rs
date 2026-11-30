@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Broadcast new axes in common `repeat` patterns to preserve views and avoid
+  unnecessary reshapes and copies, with the general fallback retained.
 - Avoid unnecessary reshapes and preserve views in common `rearrange` patterns,
   including attention-head splitting, while retaining the general fallback.
 - Standardize rustfmt and strict Clippy checks in the editor and CI.
