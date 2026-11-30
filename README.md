@@ -154,6 +154,13 @@ HTML reports are written to `target/criterion/report/index.html`.
 CI runs `cargo bench --locked --bench tensor_ops -- --test` to check the benchmark
 examples without imposing performance thresholds on shared runners.
 
+## Related projects
+
+[VasanthakumarV/einops](https://github.com/VasanthakumarV/einops) provides an
+Einops-inspired Rust DSL with compile-time code generation for tch-rs. In
+contrast, einops-rs targets Burn and prioritizes compatibility with the original
+Python Einops API and pattern notation.
+
 ## Acknowledgments and license
 
 Alex Rogozhnikov created the original [Einops](https://einops.rocks/), which
