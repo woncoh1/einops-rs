@@ -98,8 +98,93 @@ pub fn repeat<const IN: usize, const OUT: usize, K: Basic>(
     axes: &[(&str, usize)],
 ) -> Result<Tensor<OUT, K>> {
     let plan = prepare::<IN, OUT, K>(&tensor, pattern, axes, Operation::Repeat)?;
+
+    if plan.repeat_axes.iter().all(|&(_, length)| length == 1)
+        && plan
+            .permutation
+            .iter()
+            .copied()
+            .eq(0..plan.permutation.len())
+    {
+        return Ok(reshape_if_needed(
+            tensor,
+            std::array::from_fn(|axis| plan.output_shape[axis]),
+        ));
+    }
+
+    let expanded_rank = plan.initial_shape.len() + plan.repeat_axes.len();
+    if expanded_rank == IN {
+        return Ok(repeat_ranked::<IN, OUT, IN, K>(tensor, &plan));
+    }
+    if expanded_rank == OUT {
+        return Ok(repeat_ranked::<IN, OUT, OUT, K>(tensor, &plan));
+    }
+
+    // Keep the general executor for patterns needing another intermediate rank.
     let flat = tensor.reshape([product(&plan.initial_shape)]);
     Ok(finish(flat, &plan))
+}
+
+fn repeat_ranked<const IN: usize, const OUT: usize, const RANK: usize, K: Basic>(
+    tensor: Tensor<IN, K>,
+    plan: &Plan,
+) -> Tensor<OUT, K> {
+    let added = plan.repeat_axes.len();
+    let expanded: [usize; RANK] = std::array::from_fn(|axis| {
+        if axis < added {
+            plan.repeat_axes[axis].1
+        } else {
+            plan.initial_shape[axis - added]
+        }
+    });
+
+    // Broadcast prepended axes before moving them into their requested places.
+    // An already-decomposed input needs no reshape, even when it is strided.
+    let tensor = if tensor.dims().as_slice() == plan.initial_shape.as_slice() {
+        if added == 0 {
+            reshape_if_needed(tensor, expanded)
+        } else {
+            tensor.expand(expanded)
+        }
+    } else {
+        let initial: [usize; RANK] = std::array::from_fn(|axis| {
+            if axis < added {
+                1
+            } else {
+                plan.initial_shape[axis - added]
+            }
+        });
+        let tensor = reshape_if_needed(tensor, initial);
+        if initial == expanded {
+            tensor
+        } else {
+            tensor.expand(expanded)
+        }
+    };
+
+    let mut permutation = [0; RANK];
+    let mut next_added = 0;
+    let mut next_retained = 0;
+    for (position, axis) in permutation.iter_mut().enumerate() {
+        if plan
+            .repeat_axes
+            .get(next_added)
+            .is_some_and(|&(index, _)| index == position)
+        {
+            *axis = next_added;
+            next_added += 1;
+        } else {
+            *axis = added + plan.permutation[next_retained];
+            next_retained += 1;
+        }
+    }
+
+    let tensor = if permutation.iter().copied().eq(0..RANK) {
+        tensor
+    } else {
+        tensor.permute(permutation)
+    };
+    reshape_if_needed(tensor, std::array::from_fn(|axis| plan.output_shape[axis]))
 }
 
 /// Reduce omitted axes of a floating-point tensor, then arrange the result.

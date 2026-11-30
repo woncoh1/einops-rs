@@ -1,0 +1,428 @@
+{
+  "date": "2026-11-30",
+  "baseline_commit": "5b57d6229008d9edc2e700cce7ac9db48d300538",
+  "baseline_library_matches_tag": "v0.1.0",
+  "baseline_harness_note": "The expanded repeat benchmark harness from this PR was copied into the baseline checkout; library source is unchanged.",
+  "optimized_base_commit": "9cac2380fa73c5b6db14f3a5f4c242bd9ed4cb12",
+  "baseline_executor_sha256": "5398571f98465bd507ce6ad23fbbc7f0dfdb471ef54a32c7ec863bca7d6c8396",
+  "optimized_executor_sha256": "6727c39f5510104877f1008f68f20a95210d15aae29392c0e23175c067cd3846",
+  "benchmark_source_sha256": "fdf8ba18e2578203848ba19a90d5cd583b62be0cf9ffe2b966c1ff3941bd558d",
+  "cargo_lock_sha256": "a61a972cbee2cccf8d2ddfe5a95862924b6d9b1cf2a7db926e0c0334804db7a5",
+  "commands": {
+    "baseline": "cargo +stable bench --locked --offline --bench tensor_ops -- repeat --save-baseline v0.1.0-repeat-20261130",
+    "optimized": "cargo +stable bench --locked --offline --bench tensor_ops -- repeat --baseline v0.1.0-repeat-20261130"
+  },
+  "environment": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "visible_logical_cpus": 9,
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "profile": "bench (Cargo default release optimizations)",
+    "rustflags": null,
+    "rayon_num_threads": null,
+    "burn": "0.22.1",
+    "backend": "Flex CPU",
+    "dtype": "f32",
+    "autodiff": false,
+    "criterion": "0.8.2"
+  },
+  "criterion_settings": {
+    "sample_size": 50,
+    "warm_up_seconds": 1,
+    "measurement_seconds": 2,
+    "confidence_level": 0.95
+  },
+  "method": [
+    "Sequential baseline and optimized runs on the same shared Linux runner, without concurrent local builds or benchmark runs.",
+    "Identical benchmark harness, input data, toolchain, Cargo.lock, and release profile in both runs.",
+    "Includes runtime parsing/planning, input handle clone, operation, device synchronization (a Flex no-op), and output destruction.",
+    "Excludes input construction, output equivalence assertions, tensor-to-host readback, and downstream consumers.",
+    "All three paths check matching shapes, dtype, and values before timing.",
+    "direct_burn uses materializing repeat_dim; direct_burn_expand uses broadcasting expand. Merged outputs include the final reshape in both controls.",
+    "Direct Burn controls are remeasured in both runs.",
+    "The optimized repeat keeps the existing generic fallback for the measured b d -> b (r d) pattern."
+  ],
+  "reported_statistic": "Criterion mean point estimate; mean/median 95% confidence intervals retained, all durations in nanoseconds.",
+  "results": [
+    {
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "size": "small",
+      "input_shape": [
+        4,
+        32
+      ],
+      "copies": 4,
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 4392.200742376928,
+          "mean_95_ci_ns": [
+            4308.293018062193,
+            4491.626817041864
+          ],
+          "median_ns": 4293.796757060334,
+          "median_95_ci_ns": [
+            4252.307596153846,
+            4371.267391304348
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 2903.901761015488,
+          "mean_95_ci_ns": [
+            2843.111700665177,
+            2981.677234415494
+          ],
+          "median_ns": 2858.6226105137393,
+          "median_95_ci_ns": [
+            2831.210763549473,
+            2898.8097371565113
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 542.7064825492322,
+          "mean_95_ci_ns": [
+            534.6412304360283,
+            552.155504954244
+          ],
+          "median_ns": 539.8220706272828,
+          "median_95_ci_ns": [
+            528.7472496803218,
+            543.8327656675749
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 582.820835949037,
+          "mean_95_ci_ns": [
+            565.016166105146,
+            602.5718195161428
+          ],
+          "median_ns": 561.541400351471,
+          "median_95_ci_ns": [
+            543.1904472305389,
+            577.2683950281256
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 324.259582738721,
+          "mean_95_ci_ns": [
+            318.41775175685365,
+            331.82995460904664
+          ],
+          "median_ns": 318.810308999747,
+          "median_95_ci_ns": [
+            316.35318786757097,
+            323.418523885094
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 329.746179826427,
+          "mean_95_ci_ns": [
+            324.63917599074244,
+            336.192735665591
+          ],
+          "median_ns": 324.2395687553011,
+          "median_95_ci_ns": [
+            319.96193101498443,
+            328.98692049897596
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.5125169870901507
+    },
+    {
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "size": "medium",
+      "input_shape": [
+        128,
+        256
+      ],
+      "copies": 4,
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 32078.523797808088,
+          "mean_95_ci_ns": [
+            31543.853374935097,
+            32706.57892472334
+          ],
+          "median_ns": 31806.42625,
+          "median_95_ci_ns": [
+            31268.75222222222,
+            32054.31
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 3946.0891684754683,
+          "mean_95_ci_ns": [
+            3695.609379705547,
+            4237.682899169528
+          ],
+          "median_ns": 3464.2882900993336,
+          "median_95_ci_ns": [
+            3381.330001297594,
+            3998.0763134688573
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 27437.17780630505,
+          "mean_95_ci_ns": [
+            26833.78146921099,
+            28166.08000493948
+          ],
+          "median_ns": 26791.743364822312,
+          "median_95_ci_ns": [
+            26492.473326172574,
+            27311.211523125996
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 29389.757224972742,
+          "mean_95_ci_ns": [
+            28392.854537926913,
+            30573.482408458403
+          ],
+          "median_ns": 28101.172313797317,
+          "median_95_ci_ns": [
+            27446.533257747542,
+            28746.08080808081
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 323.85663361587905,
+          "mean_95_ci_ns": [
+            316.8943149843281,
+            333.33907453406437
+          ],
+          "median_ns": 317.5487173848977,
+          "median_95_ci_ns": [
+            313.85390014036494,
+            321.32911283623133
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 320.9580145536717,
+          "mean_95_ci_ns": [
+            316.1434901722294,
+            327.423388471873
+          ],
+          "median_ns": 317.3419560300672,
+          "median_95_ci_ns": [
+            313.8820594691678,
+            321.51704350429054
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 8.129193849464203
+    },
+    {
+      "operation": "repeat_merge",
+      "pattern": "b d -> b (r d)",
+      "size": "small",
+      "input_shape": [
+        4,
+        32
+      ],
+      "copies": 4,
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 4338.51006895322,
+          "mean_95_ci_ns": [
+            4280.568642470676,
+            4413.347301981801
+          ],
+          "median_ns": 4310.14049002849,
+          "median_95_ci_ns": [
+            4261.310648148148,
+            4345.708854166667
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 4480.792742739958,
+          "mean_95_ci_ns": [
+            4382.146668296358,
+            4618.277791117737
+          ],
+          "median_ns": 4412.368324275207,
+          "median_95_ci_ns": [
+            4364.811135660628,
+            4465.276500156637
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 690.3766069468869,
+          "mean_95_ci_ns": [
+            662.0328860041438,
+            730.410574363342
+          ],
+          "median_ns": 659.9686318082788,
+          "median_95_ci_ns": [
+            648.0780163917419,
+            665.5959241103849
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 662.476514728397,
+          "mean_95_ci_ns": [
+            645.8401226978224,
+            687.4648485103767
+          ],
+          "median_ns": 647.7520426287745,
+          "median_95_ci_ns": [
+            640.1944097914919,
+            653.3583197913911
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 719.670011820441,
+          "mean_95_ci_ns": [
+            711.191827803768,
+            729.8751393548552
+          ],
+          "median_ns": 713.5823378923708,
+          "median_95_ci_ns": [
+            706.7470394736843,
+            721.6276349950674
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 744.8208716808342,
+          "mean_95_ci_ns": [
+            726.4133190433254,
+            769.1790623792316
+          ],
+          "median_ns": 728.3736274147334,
+          "median_95_ci_ns": [
+            722.0492052121708,
+            732.383509534631
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 0.9682460935027015
+    },
+    {
+      "operation": "repeat_merge",
+      "pattern": "b d -> b (r d)",
+      "size": "medium",
+      "input_shape": [
+        128,
+        256
+      ],
+      "copies": 4,
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 31517.62783796056,
+          "mean_95_ci_ns": [
+            30909.632219228966,
+            32216.299958328662
+          ],
+          "median_ns": 31198.557500000003,
+          "median_95_ci_ns": [
+            30723.4064,
+            31589.120777777778
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 29900.61631125302,
+          "mean_95_ci_ns": [
+            29501.070880825147,
+            30441.04178682368
+          ],
+          "median_ns": 29572.771777003483,
+          "median_95_ci_ns": [
+            29398.915865384617,
+            29904.2978021978
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 26946.15082313831,
+          "mean_95_ci_ns": [
+            26492.273347891805,
+            27473.43106406977
+          ],
+          "median_ns": 26395.99503631961,
+          "median_95_ci_ns": [
+            26160.57627118644,
+            26699.308492511882
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 29111.271830717465,
+          "mean_95_ci_ns": [
+            27611.811354643713,
+            30995.663976881195
+          ],
+          "median_ns": 27240.191855072466,
+          "median_95_ci_ns": [
+            27023.956654783127,
+            27722.286506410255
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 14935.193383704329,
+          "mean_95_ci_ns": [
+            14299.392650465075,
+            15909.8616201969
+          ],
+          "median_ns": 14440.173234538366,
+          "median_95_ci_ns": [
+            14064.512233445566,
+            14598.907676767676
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 16106.061616632256,
+          "mean_95_ci_ns": [
+            15882.68081457829,
+            16347.101370914967
+          ],
+          "median_ns": 15972.084421052632,
+          "median_95_ci_ns": [
+            15683.257857142857,
+            16235.654375
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.0540795383571737
+    }
+  ]
+}

@@ -1,12 +1,15 @@
 //! End-to-end latency on Burn's eager Flex CPU backend, with f32 and no autodiff.
 //!
-//! Inputs are constructed and results compared before timing. Both paths include
+//! Inputs are constructed and results compared before timing. Each path includes
 //! an input-handle clone, the operation, device synchronization, and output drop.
 //! Flex synchronization is a no-op; it is kept symmetric and explicit here.
 //! No tensor-to-host conversion occurs inside a timed iteration.
 //!
 //! Direct Burn may retain a strided view for split_heads, while einops-rs may
 //! materialize it. Logical values and shapes match; storage layouts need not.
+//! Repeat includes both a materializing repeat_dim reference (direct_burn) and
+//! a broadcast-view expand reference (direct_burn_expand). Merging the repeated
+//! axis into a data axis requires materialization. Only result creation is timed.
 
 use std::{hint::black_box, time::Duration};
 
@@ -50,20 +53,44 @@ fn bench_pair<const IN: usize, const OUT: usize>(
     assert_equivalent(einops(input.clone()), direct(input.clone()));
     device.sync().unwrap();
 
-    group.bench_function(BenchmarkId::new("einops_rs", size), |b| {
+    bench_implementation(group, size, "einops_rs", &input, device, einops);
+    bench_implementation(group, size, "direct_burn", &input, device, direct);
+}
+
+fn bench_implementation<const IN: usize, const OUT: usize>(
+    group: &mut BenchmarkGroup<'_, WallTime>,
+    size: &str,
+    name: &str,
+    input: &Tensor<IN>,
+    device: &Device,
+    operation: impl Fn(Tensor<IN>) -> Tensor<OUT>,
+) {
+    group.bench_function(BenchmarkId::new(name, size), |b| {
         b.iter(|| {
-            let output = einops(black_box(input.clone()));
+            let output = operation(black_box(input.clone()));
             device.sync().unwrap();
             black_box(output)
         });
     });
-    group.bench_function(BenchmarkId::new("direct_burn", size), |b| {
-        b.iter(|| {
-            let output = direct(black_box(input.clone()));
-            device.sync().unwrap();
-            black_box(output)
-        });
-    });
+}
+
+fn bench_repeat<const OUT: usize>(
+    group: &mut BenchmarkGroup<'_, WallTime>,
+    size: &str,
+    input: Tensor<2>,
+    device: &Device,
+    einops: impl Fn(Tensor<2>) -> Tensor<OUT>,
+    direct: impl Fn(Tensor<2>) -> Tensor<OUT>,
+    expand: impl Fn(Tensor<2>) -> Tensor<OUT>,
+) {
+    assert!(!input.is_autodiff());
+    assert_equivalent(einops(input.clone()), direct(input.clone()));
+    assert_equivalent(einops(input.clone()), expand(input.clone()));
+    device.sync().unwrap();
+
+    bench_implementation(group, size, "einops_rs", &input, device, einops);
+    bench_implementation(group, size, "direct_burn", &input, device, direct);
+    bench_implementation(group, size, "direct_burn_expand", &input, device, expand);
 }
 
 fn tensor_ops(c: &mut Criterion) {
@@ -122,13 +149,36 @@ fn tensor_ops(c: &mut Criterion) {
     let mut group = c.benchmark_group("repeat");
     let copies = 4;
     for (size, [batch, width]) in [("small", [4, 32]), ("medium", [128, 256])] {
-        bench_pair(
+        bench_repeat(
             &mut group,
             size,
             input([batch, width], &device),
             &device,
             |x| repeat(x, "b d -> b r d", &[("r", copies)]).unwrap(),
             |x| x.reshape([batch, 1, width]).repeat_dim(1, copies),
+            |x| x.reshape([batch, 1, width]).expand([batch, copies, width]),
+        );
+    }
+    group.finish();
+
+    let mut group = c.benchmark_group("repeat_merge");
+    for (size, [batch, width]) in [("small", [4, 32]), ("medium", [128, 256])] {
+        bench_repeat(
+            &mut group,
+            size,
+            input([batch, width], &device),
+            &device,
+            |x| repeat(x, "b d -> b (r d)", &[("r", copies)]).unwrap(),
+            |x| {
+                x.reshape([batch, 1, width])
+                    .repeat_dim(1, copies)
+                    .reshape([batch, copies * width])
+            },
+            |x| {
+                x.reshape([batch, 1, width])
+                    .expand([batch, copies, width])
+                    .reshape([batch, copies * width])
+            },
         );
     }
     group.finish();

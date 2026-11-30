@@ -1,5 +1,73 @@
 # Performance benchmarks
 
+## Repeat optimization — 2026-11-30
+
+Common `repeat` patterns now broadcast new axes through Burn's `expand`, keeping
+a view on Flex. Repeating a separate axis improved from **32.079 µs to 3.946 µs
+(8.13x)** for the medium input and **1.51x** for the small input. The measured
+merged-output pattern retains the general executor; no improvement is claimed
+for its small timing differences.
+
+**Mean wall time per call, in microseconds (µs).** Each case repeats four times.
+Speedup = v0.1.0 / optimized, computed from unrounded means.
+
+| Operation | Input shape | v0.1.0 (µs) | Optimized (µs) | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| Separate axis (small) | `[4, 32]` | 4.392 | 2.904 | 1.51x |
+| Separate axis (medium) | `[128, 256]` | 32.079 | 3.946 | 8.13x |
+| Merge repeated axis (small) | `[4, 32]` | 4.339 | 4.481 | 0.97x |
+| Merge repeated axis (medium) | `[128, 256]` | 31.518 | 29.901 | 1.05x |
+
+The patterns are `b d -> b r d` and `b d -> b (r d)`, with `r=4`. The harness
+compares each with **both** native `repeat_dim` (materialized copies) and native
+`expand` (broadcasting), including the final reshape for merged outputs. Native
+Burn can also preserve views: its medium separate-axis `expand` path averaged
+**0.321 µs** in the optimized run. Runtime parsing and planning remain overhead.
+
+### What changed
+
+- New axes are prepended with one expansion and permuted into position. This
+  uses two tensor operations instead of five for the separate-axis benchmark.
+- Already-decomposed inputs can be expanded directly, preserving strided views
+  and slice offsets. Identity permutations and unnecessary reshapes are skipped.
+- Unit repetitions with unchanged axis order use at most one necessary reshape.
+- The direct path applies when the expanded elementary rank matches the input
+  or output rank. Other patterns retain the general fallback without a rank cap.
+
+Views depend on the backend and layout; grouping axes or later consumers may
+materialize data. These timings cover result creation, including output drop.
+They do not include downstream computation. Regression tests check storage
+sharing, independent updates to repeated positions, tensor kinds, and gradient
+sums across multiple repeated axes.
+
+### Comparison method
+
+- The library baseline is [`5b57d62`](https://github.com/woncoh1/einops-rs/commit/5b57d6229008d9edc2e700cce7ac9db48d300538), matching the `v0.1.0` tag.
+  The expanded benchmark harness from this PR was copied into that checkout.
+- Both runs use the same harness, deterministic inputs, `Cargo.lock`, Rust
+  1.100.0 / LLVM 23.1.5, and default optimized Cargo bench profile.
+- Intel Xeon Platinum 8573C; 9 visible logical CPUs; shared x86-64 Linux runner;
+  Burn 0.22.1, Flex CPU, `f32`, no autodiff; Criterion 0.8.2.
+- 50 samples, 1-second warmup, and 2-second target measurement per case; runs
+  were sequential, with no concurrent local builds or benchmark runs.
+- All three paths check matching shapes, dtype, and values before timing.
+  Input-handle cloning, synchronization (a Flex no-op), and output destruction
+  are included; construction, equivalence checks, and host readback are excluded.
+
+Unchanged native controls also varied between runs. Results cover Flex CPU
+call latency only. Both runs' means, medians, 95% confidence intervals, source
+hashes, and commands are retained in
+[the comparison data](benchmarks/repeat-flex-cpu-2026-11-30.json).
+
+To reproduce, put the current `benches/tensor_ops.rs` in both checkouts and use
+the same absolute `CARGO_TARGET_DIR`, toolchain, and lockfile. Run the first
+command in the baseline checkout and the second in the optimized checkout:
+
+```bash
+cargo bench --locked --bench tensor_ops -- repeat --save-baseline v0.1.0-repeat-20261130
+cargo bench --locked --bench tensor_ops -- repeat --baseline v0.1.0-repeat-20261130
+```
+
 ## Rearrange optimization — 2026-11-30
 
 Attention-head splitting now preserves a Flex tensor view instead of copying
