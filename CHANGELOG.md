@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduce common patterns directly along native Burn axes, avoiding intermediate
+  reshapes while preserving reduction order and the general fallback.
 - Broadcast new axes in common `repeat` patterns to preserve views and avoid
   unnecessary reshapes and copies, with the general fallback retained.
 - Avoid unnecessary reshapes and preserve views in common `rearrange` patterns,

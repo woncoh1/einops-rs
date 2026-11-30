@@ -1,5 +1,82 @@
 # Performance benchmarks
 
+## Reduce optimization — 2026-11-30
+
+Common `reduce` patterns now reduce native axes directly, avoiding intermediate
+reshapes. The medium strided mean improved **4.51x**, and the medium global mean
+improved **8.27x**. The medium contiguous mean changed by about 3%; no reliable
+gain is claimed for that case.
+
+**Mean wall time per call, in microseconds (µs).** Speedup = v0.1.0 / optimized,
+computed from unrounded means. Native Burn is from the optimized run.
+
+| Operation | Input shape | v0.1.0 (µs) | Optimized (µs) | Speedup | Native Burn (µs) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Contiguous mean (small) | `[2, 8, 32]` | 3.856 | 3.138 | 1.23x | 0.587 |
+| Contiguous mean (medium) | `[8, 128, 256]` | 38.345 | 37.251 | 1.03x | 31.920 |
+| Strided mean (small) | `[2, 8, 32]` | 4.842 | 3.763 | 1.29x | 0.581 |
+| Strided mean (medium) | `[8, 128, 256]` | 174.137 | 38.607 | 4.51x | 33.096 |
+| Global mean (small) | `[2, 8, 4, 8]` | 6.538 | 5.498 | 1.19x | 1.034 |
+| Global mean (medium) | `[8, 32, 32, 32]` | 702.458 | 84.919 | 8.27x | 82.246 |
+
+The first two operations use `b t d -> b d`; strided inputs are created from
+`[t, b, d]` by swapping the first two axes before timing. Global mean uses
+`b c h w -> b c`, reducing `w` and then `h` in both implementations.
+Runtime parsing and planning remain overhead, especially for small tensors.
+
+### What changed
+
+- Reduced axes stay at length one until the final reshape. The single-axis
+  benchmark uses **2 tensor operation calls instead of 5**; global mean uses
+  **3 instead of 8**. These counts are API calls, not kernel launches.
+- Strided inputs reach Burn without an initial flatten. Identity and
+  singleton-only reductions with unchanged retained-axis order preserve views
+  when the requested shape matches.
+- Retained axes are permuted only when needed, and equal-shape reshapes are
+  skipped. The native path applies when the elementary rank matches the input
+  or output rank; other patterns retain the general fallback without a rank cap.
+
+The global-mean gain also reflects Flex's kernel selection: keeping the natural
+rank lets the first reduction use its trailing-axis kernel instead of the
+middle-axis kernel selected by the old `[before, axis, 1]` grouping. Removing
+reshape calls alone does not explain that gain.
+
+Reduction axes keep their previous right-to-left order and are not combined.
+Native kernels can still round differently for different ranks or layouts;
+bitwise equality is not guaranteed. Regression tests cover all five reductions,
+strides, broadcasts, grouped axes, F64 precision, gradients, and view sharing.
+Copies remain backend- and layout-dependent; an actual reduction computes new
+values rather than merely creating a view.
+
+### Comparison method
+
+- Baseline: [`5b57d62`](https://github.com/woncoh1/einops-rs/commit/5b57d6229008d9edc2e700cce7ac9db48d300538), whose library source matches `v0.1.0`.
+  The expanded reduce harness from this PR was copied into that checkout.
+- Identical harness, deterministic inputs, `Cargo.lock`, Rust 1.100.0 / LLVM
+  23.1.5, and default optimized Cargo bench profile in both runs.
+- Intel Xeon Platinum 8573C; 9 visible logical CPUs; shared x86-64 Linux runner;
+  Burn 0.22.1, Flex CPU, `f32`, no autodiff; Criterion 0.8.2.
+- 50 samples, 1-second warmup, and 2-second target measurement per case;
+  sequential runs with no concurrent local builds or benchmark runs.
+- Both paths check shapes, dtype, and values before timing. Value tolerance is
+  `1e-5 * max(abs(expected), 1)`. Input-handle cloning, synchronization (a Flex
+  no-op), and output destruction are timed; construction and readback are not.
+
+Native controls also varied: medium global mean changed from **96.766 µs to
+82.246 µs**, about 15%. Treat the speedups as observed results on this shared
+runner, not precise portable guarantees. These are Flex CPU call timings only.
+Both runs' means, medians, 95% confidence intervals, source hashes, and commands
+are retained in [the comparison data](benchmarks/reduce-flex-cpu-2026-11-30.json).
+
+To reproduce, put the current `benches/tensor_ops.rs` in both checkouts and use
+the same absolute `CARGO_TARGET_DIR`, toolchain, and lockfile. Run the first
+command in the baseline checkout and the second in the optimized checkout:
+
+```bash
+cargo bench --locked --bench tensor_ops -- reduce --save-baseline v0.1.0-reduce
+cargo bench --locked --bench tensor_ops -- reduce --baseline v0.1.0-reduce
+```
+
 ## Repeat optimization — 2026-11-30
 
 Common `repeat` patterns now broadcast new axes through Burn's `expand`, keeping
