@@ -10,6 +10,8 @@
 //! Repeat includes both a materializing repeat_dim reference (direct_burn) and
 //! a broadcast-view expand reference (direct_burn_expand). Merging the repeated
 //! axis into a data axis requires materialization. Only result creation is timed.
+//! Reductions use the same right-to-left axis order in both implementations;
+//! strided inputs are prepared before timing, and global means remain sequential.
 
 use std::{hint::black_box, time::Duration};
 
@@ -192,6 +194,35 @@ fn tensor_ops(c: &mut Criterion) {
             &device,
             |x| reduce(x, "b t d -> b d", Reduction::Mean, &[]).unwrap(),
             |x| x.mean_dim(1).reshape([batch, width]),
+        );
+    }
+    group.finish();
+
+    let mut group = c.benchmark_group("reduce_mean_strided");
+    for (size, [batch, time, width]) in [("small", [2, 8, 32]), ("medium", [8, 128, 256])] {
+        bench_pair(
+            &mut group,
+            size,
+            // Prepare a strided [batch, time, width] view before timing.
+            input([time, batch, width], &device).swap_dims(0, 1),
+            &device,
+            |x| reduce(x, "b t d -> b d", Reduction::Mean, &[]).unwrap(),
+            |x| x.mean_dim(1).reshape([batch, width]),
+        );
+    }
+    group.finish();
+
+    let mut group = c.benchmark_group("reduce_global_mean");
+    for (size, [batch, channels, height, width]) in
+        [("small", [2, 8, 4, 8]), ("medium", [8, 32, 32, 32])]
+    {
+        bench_pair(
+            &mut group,
+            size,
+            input([batch, channels, height, width], &device),
+            &device,
+            |x| reduce(x, "b c h w -> b c", Reduction::Mean, &[]).unwrap(),
+            |x| x.mean_dim(3).mean_dim(2).reshape([batch, channels]),
         );
     }
     group.finish();

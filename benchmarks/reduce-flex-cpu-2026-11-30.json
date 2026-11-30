@@ -1,0 +1,471 @@
+{
+  "date": "2026-11-30",
+  "baseline_commit": "5b57d6229008d9edc2e700cce7ac9db48d300538",
+  "baseline_library_matches_tag": "v0.1.0",
+  "baseline_harness_note": "The expanded reduce benchmark harness from this PR was copied into the baseline checkout; library source is unchanged.",
+  "optimized_base_commit": "a2baf8f149087aa0c0586a2ffd08dc783ea64f54",
+  "baseline_executor_sha256": "5398571f98465bd507ce6ad23fbbc7f0dfdb471ef54a32c7ec863bca7d6c8396",
+  "optimized_executor_sha256": "0bf3c241f9338f55be24bd3d81fef788be46e89c2c26c5fb7d000cd43829d718",
+  "benchmark_source_sha256": "ce79424310dbc0696e0549e3ea40665e10c59d090ae891c6f1b1d74546d7e854",
+  "cargo_lock_sha256": "a61a972cbee2cccf8d2ddfe5a95862924b6d9b1cf2a7db926e0c0334804db7a5",
+  "commands": {
+    "baseline": "cargo +stable bench --locked --offline --bench tensor_ops -- reduce --save-baseline v0.1.0-reduce",
+    "optimized": "cargo +stable bench --locked --offline --bench tensor_ops -- reduce --baseline v0.1.0-reduce"
+  },
+  "environment": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "visible_logical_cpus": 9,
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "profile": "bench (Cargo default release optimizations)",
+    "rustflags": null,
+    "rayon_num_threads": null,
+    "burn": "0.22.1",
+    "backend": "Flex CPU",
+    "dtype": "f32",
+    "autodiff": false,
+    "criterion": "0.8.2"
+  },
+  "criterion_settings": {
+    "sample_size": 50,
+    "warm_up_seconds": 1,
+    "measurement_seconds": 2,
+    "confidence_level": 0.95
+  },
+  "method": [
+    "Sequential baseline and optimized runs on the same shared Linux runner, without concurrent local builds or benchmark runs.",
+    "Identical benchmark harness, input data, toolchain, Cargo.lock, and release profile in both runs.",
+    "Includes runtime parsing/planning, input handle clone, operation, device synchronization (a Flex no-op), and output destruction.",
+    "Excludes input construction, output equivalence assertions, tensor-to-host readback, and downstream consumers.",
+    "Both paths check matching shapes and dtype, and values within 1e-5 * max(abs(expected), 1), before timing.",
+    "Strided inputs are prepared by swapping the first two axes before timing; their logical shape is [batch, time, width].",
+    "Global mean uses sequential right-to-left reductions in both paths; reduced axes are not combined.",
+    "Direct Burn controls are remeasured in both runs.",
+    "Reduction-axis order is preserved, but native kernels can differ with rank/layout; bitwise equality is not guaranteed."
+  ],
+  "reported_statistic": "Criterion mean point estimate; mean/median 95% confidence intervals retained, all durations in nanoseconds.",
+  "results": [
+    {
+      "operation": "reduce_mean",
+      "pattern": "b t d -> b d",
+      "reduction": "Mean",
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        32
+      ],
+      "input_layout": "contiguous",
+      "native_operations": "mean_dim(1).reshape([b, d])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 3855.880090146511,
+          "mean_95_ci_ns": [
+            3767.65521500701,
+            3950.6151073553197
+          ],
+          "median_ns": 3776.2930918423153,
+          "median_95_ci_ns": [
+            3715.8277005946265,
+            3836.2823741007196
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 3137.9154616343485,
+          "mean_95_ci_ns": [
+            3054.835066981151,
+            3263.890562852421
+          ],
+          "median_ns": 3068.737059389324,
+          "median_95_ci_ns": [
+            3021.975729371725,
+            3116.656295878035
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 571.1068211379254,
+          "mean_95_ci_ns": [
+            560.7778186468815,
+            582.2934287185982
+          ],
+          "median_ns": 561.071174171939,
+          "median_95_ci_ns": [
+            552.5449505757238,
+            576.6536510848963
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 586.9712989405226,
+          "mean_95_ci_ns": [
+            567.1451295018272,
+            612.1704993933604
+          ],
+          "median_ns": 567.9880483769624,
+          "median_95_ci_ns": [
+            561.070566252038,
+            575.9845511258668
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.2288030500790543
+    },
+    {
+      "operation": "reduce_mean",
+      "pattern": "b t d -> b d",
+      "reduction": "Mean",
+      "size": "medium",
+      "input_shape": [
+        8,
+        128,
+        256
+      ],
+      "input_layout": "contiguous",
+      "native_operations": "mean_dim(1).reshape([b, d])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 38345.08309475938,
+          "mean_95_ci_ns": [
+            37379.33079809073,
+            39534.84949831666
+          ],
+          "median_ns": 37547.261866605615,
+          "median_95_ci_ns": [
+            36983.44940476191,
+            38136.07106227106
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 37250.64137558892,
+          "mean_95_ci_ns": [
+            36374.83479465096,
+            38216.51735518171
+          ],
+          "median_ns": 36534.82041568754,
+          "median_95_ci_ns": [
+            36020.124547803614,
+            37143.05745554036
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 33405.072462911514,
+          "mean_95_ci_ns": [
+            32355.48842423858,
+            34635.868014217755
+          ],
+          "median_ns": 32260.978970208773,
+          "median_95_ci_ns": [
+            31801.15387755102,
+            33208.913265306124
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 31919.928671441012,
+          "mean_95_ci_ns": [
+            31203.44909407334,
+            32667.05389952663
+          ],
+          "median_ns": 31557.767481884057,
+          "median_95_ci_ns": [
+            30325.736780258518,
+            32597.667701863353
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.0293804798724262
+    },
+    {
+      "operation": "reduce_mean_strided",
+      "pattern": "b t d -> b d",
+      "reduction": "Mean",
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        32
+      ],
+      "input_layout": "input([t, b, d]).swap_dims(0, 1)",
+      "native_operations": "mean_dim(1).reshape([b, d])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 4841.964932404852,
+          "mean_95_ci_ns": [
+            4751.9919531634405,
+            4942.817064971245
+          ],
+          "median_ns": 4767.947097746332,
+          "median_95_ci_ns": [
+            4680.2603645231675,
+            4823.764564713671
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 3762.547951795196,
+          "mean_95_ci_ns": [
+            3694.002774084612,
+            3835.346905282217
+          ],
+          "median_ns": 3729.6084108047435,
+          "median_95_ci_ns": [
+            3642.1989761476148,
+            3785.6379950495048
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 569.2081411461306,
+          "mean_95_ci_ns": [
+            550.9692464447303,
+            590.1630398642433
+          ],
+          "median_ns": 538.4846651110456,
+          "median_95_ci_ns": [
+            532.9623860435029,
+            558.5369381269622
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 580.6053882553691,
+          "mean_95_ci_ns": [
+            565.713317200727,
+            598.4787572540483
+          ],
+          "median_ns": 570.8832273857938,
+          "median_95_ci_ns": [
+            556.2256964481505,
+            577.4280445111278
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.286884577801764
+    },
+    {
+      "operation": "reduce_mean_strided",
+      "pattern": "b t d -> b d",
+      "reduction": "Mean",
+      "size": "medium",
+      "input_shape": [
+        8,
+        128,
+        256
+      ],
+      "input_layout": "input([t, b, d]).swap_dims(0, 1)",
+      "native_operations": "mean_dim(1).reshape([b, d])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 174137.11596010622,
+          "mean_95_ci_ns": [
+            170953.08635383728,
+            177462.17023995076
+          ],
+          "median_ns": 172605.57086466165,
+          "median_95_ci_ns": [
+            168618.0914004914,
+            174982.66666666666
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 38606.666029849424,
+          "mean_95_ci_ns": [
+            37501.3965755286,
+            39847.25184498412
+          ],
+          "median_ns": 37240.178770833336,
+          "median_95_ci_ns": [
+            36457.76057692308,
+            38975.825
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 34756.378862401296,
+          "mean_95_ci_ns": [
+            33779.23129152983,
+            36056.603190990296
+          ],
+          "median_ns": 34330.561904761904,
+          "median_95_ci_ns": [
+            33326.350997151,
+            35064.407112794615
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 33095.742804293484,
+          "mean_95_ci_ns": [
+            32559.640943320133,
+            33685.38606570712
+          ],
+          "median_ns": 32604.477353320435,
+          "median_95_ci_ns": [
+            32237.23957311504,
+            33380.27390817469
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 4.510545298717818
+    },
+    {
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "reduction": "Mean",
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        4,
+        8
+      ],
+      "input_layout": "contiguous",
+      "native_operations": "mean_dim(3).mean_dim(2).reshape([b, c])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 6537.726173160578,
+          "mean_95_ci_ns": [
+            6417.470767808999,
+            6672.05244082144
+          ],
+          "median_ns": 6533.3379659061475,
+          "median_95_ci_ns": [
+            6373.88676746807,
+            6644.875774793389
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 5497.878425502772,
+          "mean_95_ci_ns": [
+            5238.613986054169,
+            5791.582841644279
+          ],
+          "median_ns": 5146.802489164087,
+          "median_95_ci_ns": [
+            4975.8288377192985,
+            5347.199688109162
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 1007.9701800523668,
+          "mean_95_ci_ns": [
+            964.5352758753442,
+            1062.7548794038012
+          ],
+          "median_ns": 960.0276670754139,
+          "median_95_ci_ns": [
+            944.3440325768652,
+            973.8532339218364
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 1033.785233777922,
+          "mean_95_ci_ns": [
+            973.1455447778382,
+            1109.578737994647
+          ],
+          "median_ns": 956.0584428508246,
+          "median_95_ci_ns": [
+            937.8865425696595,
+            980.9952098043295
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.1891361843932942
+    },
+    {
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "reduction": "Mean",
+      "size": "medium",
+      "input_shape": [
+        8,
+        32,
+        32,
+        32
+      ],
+      "input_layout": "contiguous",
+      "native_operations": "mean_dim(3).mean_dim(2).reshape([b, c])",
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 702458.0680575365,
+          "mean_95_ci_ns": [
+            685702.171366804,
+            722235.3610286408
+          ],
+          "median_ns": 690978.4835828736,
+          "median_95_ci_ns": [
+            676126.0334224598,
+            706204.5630630631
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 84918.75021975256,
+          "mean_95_ci_ns": [
+            83492.1055100061,
+            86709.33539412102
+          ],
+          "median_ns": 83847.48957621327,
+          "median_95_ci_ns": [
+            83001.75069252077,
+            84540.78947368421
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 96765.9760651646,
+          "mean_95_ci_ns": [
+            90575.8340690727,
+            104861.75948912991
+          ],
+          "median_ns": 90256.16638513513,
+          "median_95_ci_ns": [
+            87559.84429311496,
+            92218.73863636363
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 82245.80173478386,
+          "mean_95_ci_ns": [
+            80574.24195548757,
+            84224.59164680859
+          ],
+          "median_ns": 81285.37605654763,
+          "median_95_ci_ns": [
+            79233.40333333334,
+            82462.25652173912
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 8.272119717255812
+    }
+  ]
+}

@@ -200,6 +200,30 @@ pub fn reduce<const IN: usize, const OUT: usize>(
     axes: &[(&str, usize)],
 ) -> Result<Tensor<OUT>> {
     let plan = prepare::<IN, OUT, _>(&tensor, pattern, axes, Operation::Reduce)?;
+
+    if plan
+        .reduce_axes
+        .iter()
+        .all(|&axis| plan.initial_shape[axis] == 1)
+        && plan
+            .permutation
+            .iter()
+            .copied()
+            .eq(0..plan.permutation.len())
+    {
+        return Ok(reshape_if_needed(
+            tensor,
+            std::array::from_fn(|axis| plan.output_shape[axis]),
+        ));
+    }
+
+    if plan.initial_shape.len() == IN {
+        return Ok(reduce_ranked::<IN, OUT, IN>(tensor, &plan, reduction));
+    }
+    if plan.initial_shape.len() == OUT {
+        return Ok(reduce_ranked::<IN, OUT, OUT>(tensor, &plan, reduction));
+    }
+
     let mut shape = plan.initial_shape.clone();
     let mut flat = tensor.reshape([product(&shape)]);
 
@@ -209,18 +233,61 @@ pub fn reduce<const IN: usize, const OUT: usize>(
         let after = product(&shape[axis + 1..]);
         if shape[axis] != 1 {
             let grouped = flat.reshape([before, shape[axis], after]);
-            let reduced = match reduction {
-                Reduction::Sum => grouped.sum_dim(1),
-                Reduction::Mean => grouped.mean_dim(1),
-                Reduction::Min => grouped.min_dim(1),
-                Reduction::Max => grouped.max_dim(1),
-                Reduction::Prod => grouped.prod_dim(1),
-            };
+            let reduced = reduce_axis(grouped, 1, reduction);
             flat = reduced.reshape([before * after]);
         }
         shape.remove(axis);
     }
     Ok(finish(flat, &plan))
+}
+
+fn reduce_ranked<const IN: usize, const OUT: usize, const RANK: usize>(
+    tensor: Tensor<IN>,
+    plan: &Plan,
+    reduction: Reduction,
+) -> Tensor<OUT> {
+    let initial: [usize; RANK] = std::array::from_fn(|axis| plan.initial_shape[axis]);
+    let mut tensor = reshape_if_needed(tensor, initial);
+
+    // Keep reduced dimensions at length one, so original indexes stay valid.
+    // Preserve the general executor's right-to-left reduction order.
+    for &axis in plan.reduce_axes.iter().rev() {
+        if plan.initial_shape[axis] != 1 {
+            tensor = reduce_axis(tensor, axis, reduction);
+        }
+    }
+
+    if !plan
+        .permutation
+        .iter()
+        .copied()
+        .eq(0..plan.permutation.len())
+    {
+        let retained: Vec<_> = (0..RANK)
+            .filter(|axis| plan.reduce_axes.binary_search(axis).is_err())
+            .collect();
+        // Reorder retained axes, then place reduced singleton axes at the end.
+        let permutation: [usize; RANK] = std::array::from_fn(|axis| {
+            if axis < retained.len() {
+                retained[plan.permutation[axis]]
+            } else {
+                plan.reduce_axes[axis - retained.len()]
+            }
+        });
+        tensor = tensor.permute(permutation);
+    }
+
+    reshape_if_needed(tensor, std::array::from_fn(|axis| plan.output_shape[axis]))
+}
+
+fn reduce_axis<const D: usize>(tensor: Tensor<D>, axis: usize, reduction: Reduction) -> Tensor<D> {
+    match reduction {
+        Reduction::Sum => tensor.sum_dim(axis),
+        Reduction::Mean => tensor.mean_dim(axis),
+        Reduction::Min => tensor.min_dim(axis),
+        Reduction::Max => tensor.max_dim(axis),
+        Reduction::Prod => tensor.prod_dim(axis),
+    }
 }
 
 fn prepare<const IN: usize, const OUT: usize, K: Basic>(
