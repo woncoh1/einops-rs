@@ -17,7 +17,7 @@ default = ["burn"]
 burn = ["dep:burn-tensor"]
 
 [dependencies]
-burn-tensor = { version = "0.22.1", optional = true, default-features = false, features = ["std"] }
+burn-tensor = { version = "0.22.1", optional = true, default-features = false, features = ["std", "extension"] }
 
 [dev-dependencies]
 burn-tensor = { version = "0.22.1", default-features = false, features = ["std", "flex", "autodiff"] }

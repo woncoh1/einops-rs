@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid unnecessary reshapes and preserve views in common `rearrange` patterns,
+  including attention-head splitting, while retaining the general fallback.
 - Standardize rustfmt and strict Clippy checks in the editor and CI.
 - Add Criterion benchmarks against equivalent Burn operations, with output
   checks and a documented CPU performance baseline.

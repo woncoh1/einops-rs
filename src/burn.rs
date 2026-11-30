@@ -35,8 +35,56 @@ pub fn rearrange<const IN: usize, const OUT: usize, K: Basic>(
     axes: &[(&str, usize)],
 ) -> Result<Tensor<OUT, K>> {
     let plan = prepare::<IN, OUT, K>(&tensor, pattern, axes, Operation::Rearrange)?;
+
+    if plan
+        .permutation
+        .iter()
+        .copied()
+        .eq(0..plan.permutation.len())
+    {
+        return Ok(reshape_if_needed(
+            tensor,
+            std::array::from_fn(|axis| plan.output_shape[axis]),
+        ));
+    }
+
+    // Burn's public permutation API has a static rank. Reuse either existing
+    // rank when it matches the elementary axes, without imposing a rank limit.
+    if plan.initial_shape.len() == IN {
+        return Ok(rearrange_ranked::<IN, OUT, IN, K>(tensor, &plan));
+    }
+    if plan.initial_shape.len() == OUT {
+        return Ok(rearrange_ranked::<IN, OUT, OUT, K>(tensor, &plan));
+    }
+
+    // More complex split-and-merge patterns retain the general execution path.
     let flat = tensor.reshape([product(&plan.initial_shape)]);
     Ok(finish(flat, &plan))
+}
+
+fn rearrange_ranked<const IN: usize, const OUT: usize, const RANK: usize, K: Basic>(
+    tensor: Tensor<IN, K>,
+    plan: &Plan,
+) -> Tensor<OUT, K> {
+    let initial: [usize; RANK] = std::array::from_fn(|axis| plan.initial_shape[axis]);
+    let permutation: [usize; RANK] = std::array::from_fn(|axis| plan.permutation[axis]);
+    let output: [usize; OUT] = std::array::from_fn(|axis| plan.output_shape[axis]);
+    let tensor = reshape_if_needed(tensor, initial).permute(permutation);
+    reshape_if_needed(tensor, output)
+}
+
+fn reshape_if_needed<const IN: usize, const OUT: usize, K: Basic>(
+    tensor: Tensor<IN, K>,
+    shape: [usize; OUT],
+) -> Tensor<OUT, K> {
+    if tensor.dims().as_slice() == shape.as_slice() {
+        // Equal shapes also guarantee equal ranks. Rewrap the same primitive
+        // through Burn's public extension API: even an unchanged reshape can
+        // otherwise materialize a strided tensor on some backends.
+        Tensor::from_bridge(tensor.into_bridge())
+    } else {
+        tensor.reshape(shape)
+    }
 }
 
 /// Repeat a tensor along new axes, optionally reordering or grouping axes.
