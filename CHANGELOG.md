@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share reference and regression tests across Flex and CubeCL CPU, with optional
+  WGPU/CUDA targets and backend-selectable, synchronized benchmarks.
 - Reduce common patterns directly along native Burn axes, avoiding intermediate
   reshapes while preserving reduction order and the general fallback.
 - Broadcast new axes in common `repeat` patterns to preserve views and avoid

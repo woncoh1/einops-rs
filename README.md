@@ -138,12 +138,23 @@ cargo doc --locked --all-features --no-deps
 Tests include expected tensor values generated with Python Einops. The committed
 fixtures allow normal Rust tests to run without Python.
 
+Run the shared correctness suite on Flex and CubeCL CPU:
+
+```bash
+cargo test --locked --features test-cpu --test backends --test reference
+```
+
+Optional `test-wgpu` and `test-cuda` features compile GPU targets; their tests
+require hardware and an explicit `--ignored` run. `test-fusion` enables Burn's
+fusion layer on CubeCL backends. See [backend checks](BENCHMARKS.md#multi-backend-checks)
+for commands and coverage. CubeCL CPU/CUDA builds download a verified LLVM bundle.
+
 See [RELEASING.md](RELEASING.md) to push the project to GitHub and tag `v0.1.0`.
 
 ## Benchmarks
 
 [Criterion](https://github.com/criterion-rs/criterion.rs) compares these operations
-with equivalent handwritten Burn code on the Flex CPU backend:
+with equivalent handwritten Burn code. Flex is the default backend:
 
 ```bash
 cargo bench --locked --bench tensor_ops
@@ -151,8 +162,9 @@ cargo bench --locked --bench tensor_ops
 
 See [BENCHMARKS.md](BENCHMARKS.md) for measured results, methodology, and limitations.
 HTML reports are written to `target/criterion/report/index.html`.
-CI runs `cargo bench --locked --bench tensor_ops -- --test` to check the benchmark
-examples without imposing performance thresholds on shared runners.
+Set `EINOPS_BACKEND=cpu`, `wgpu`, or `cuda` with the matching `test-*` feature to
+select another backend. Report names include the backend and fusion mode.
+CI checks the benchmark examples on both CPU backends without timing thresholds.
 
 ## Related projects
 

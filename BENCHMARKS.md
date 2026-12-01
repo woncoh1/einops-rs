@@ -1,5 +1,141 @@
 # Performance benchmarks
 
+## Multi-backend checks
+
+The shared suite runs the same 33 Python Einops fixtures and eight portable
+regression cases per backend. It checks values, shapes, dtypes, devices,
+strided/broadcast inputs, grouped axes, safe updates, and gradients. Flex-specific
+storage-sharing and exact F64 reduction-order tests remain separate.
+
+| Backend | Cargo feature | Runtime requirement |
+| --- | --- | --- |
+| Flex | Default | CPU |
+| CubeCL CPU | `test-cpu` | CPU; verified LLVM bundle downloaded during build |
+| WGPU | `test-wgpu` | Compatible GPU and driver |
+| CUDA | `test-cuda` | NVIDIA GPU and driver; LLVM bundle during build |
+
+Burn 0.22.1 deprecates NdArray; this suite uses the current CubeCL CPU backend
+as its second CPU target. These development features leave the library's
+default features unchanged. `test-fusion` enables Burn fusion for CubeCL
+backends; Flex remains eager.
+
+### Run correctness tests
+
+```bash
+# Both CPU backends, without and with fusion.
+cargo test --locked --features test-cpu --test backends --test reference
+cargo test --locked --features test-cpu,test-fusion --test backends --test reference
+
+# Run GPU cases explicitly on a suitable machine.
+cargo test --locked --features test-wgpu,test-fusion --test backends --test reference wgpu:: -- --ignored --nocapture
+cargo test --locked --features test-cuda,test-fusion --test backends --test reference cuda:: -- --ignored --nocapture
+```
+
+Ordinary all-feature tests visibly ignore GPU cases. Explicit GPU runs fail if
+the device cannot initialize; WGPU rejects a CPU/software adapter. CUDA uses
+device zero unless `EINOPS_CUDA_DEVICE` specifies another index. WGPU reports
+the actual selected adapter and graphics API. Floating comparisons use
+`1e-5 * max(abs(expected), 1)`; integer and boolean values must match exactly.
+
+CI compiles all optional backends, runs both CPU suites with and without fusion,
+and checks benchmark correctness on both CPU backends. GPU compilation does not
+establish GPU runtime correctness.
+
+### Select a benchmark backend
+
+```bash
+cargo bench --locked --bench tensor_ops
+EINOPS_BACKEND=cpu cargo bench --locked --features test-cpu --bench tensor_ops
+EINOPS_BACKEND=wgpu cargo bench --locked --features test-wgpu,test-fusion --bench tensor_ops
+EINOPS_BACKEND=cuda cargo bench --locked --features test-cuda,test-fusion --bench tensor_ops
+```
+
+In PowerShell, set the environment variable first, for example
+`$env:EINOPS_BACKEND = "cpu"`, then run the Cargo command. Remove it afterward
+with `Remove-Item Env:EINOPS_BACKEND` to restore the Flex default.
+
+The harness prints the device and includes backend/fusion mode in every tensor
+benchmark name, such as `cpu_eager_reduce_mean` or `wgpu_fusion_repeat`.
+Unknown selectors and missing feature flags are errors, never silent fallbacks.
+
+Three untimed iterations prepare each operation before Criterion's warmup.
+Each timed call includes input-handle cloning, the operation, synchronization,
+and output destruction. Outputs stay alive until `device.sync()` has drained
+fusion and completed queued work. Input creation, transfers, correctness
+readbacks, and warmup are excluded. Both implementations use the same device,
+inputs, fusion setting, and completion boundary. These measure completed-call
+latency, not GPU submission time or end-to-end model throughput.
+
+### CPU comparison — 2026-12-01
+
+These runs compare v0.1.0 with the existing optimizations on both CPU backends.
+Head splitting and separate-axis repetition improved in these measurements.
+CubeCL CPU reduction timings varied sharply; no stable gain or regression is
+established for that case.
+
+**Mean time per call for medium inputs, in microseconds (µs).** Speedup =
+v0.1.0 / optimized; values below 1 mean slower. Native Burn is from the optimized
+run and uses `expand` for repetition.
+
+| Backend | Case | v0.1.0 (µs) | Optimized (µs) | Speedup | Native Burn (µs) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Flex | Head split | 260.653 | 5.686 | 45.84x | 0.341 |
+| Flex | Separate-axis repeat | 37.049 | 3.910 | 9.48x | 0.758 |
+| Flex | Global mean | 790.522 | 117.937 | 6.70x | 95.585 |
+| CubeCL CPU | Head split | 604.726 | 27.661 | 21.86x | 16.373 |
+| CubeCL CPU | Separate-axis repeat | 115.786 | 26.929 | 4.30x | 19.172 |
+| CubeCL CPU | Global mean | 178.621 | 231.288 | 0.77x | 187.750 |
+
+- Head split: `[8, 128, 256]`, `b t (h d) -> b h t d`, `h=8`.
+- Repeat: `[128, 256]`, `b d -> b r d`, `r=4`.
+- Global mean: `[8, 32, 32, 32]`, `b c h w -> b c`, reducing `w` then `h`.
+
+The first CPU reduction run included a sustained small-case slowdown. One
+separately recorded repeat reversed the apparent result; both runs are retained:
+
+| CubeCL CPU global mean | Initial v0.1.0 (µs) | Initial optimized (µs) | Repeat v0.1.0 (µs) | Repeat optimized (µs) |
+| --- | ---: | ---: | ---: | ---: |
+| Small: `[2, 8, 4, 8]` | 140.054 | 2449.593 | 1259.365 | 86.377 |
+| Medium: `[8, 32, 32, 32]` | 178.621 | 231.288 | 1638.651 | 177.315 |
+
+Unchanged native controls also moved sharply: the repeat run's medium CPU
+global mean changed from **1079.344 µs to 173.701 µs**. The cause is unresolved.
+Treat the ratios as observations on a shared runner, not portable guarantees.
+Small cases, both runs' means/medians and 95% confidence intervals, source and
+executable hashes, and commands are in
+[the comparison data](benchmarks/multi-backend-cpu-2026-12-01.json).
+
+The baseline is [`5b57d62`](https://github.com/woncoh1/einops-rs/commit/5b57d6229008d9edc2e700cce7ac9db48d300538),
+whose library source matches `v0.1.0`; the optimized library is
+[`f9861f8`](https://github.com/woncoh1/einops-rs/commit/f9861f87bcf4f268bc8cc8817f495d9fb8b4cc4d).
+Both use identical harness, selector, manifest, lockfile, and deterministic inputs.
+A project-only clean before each version forces a fresh build when sharing a
+target directory. Cargo artifact records and distinct executable hashes verify
+the measured versions. Dependency artifacts and Criterion baselines are retained.
+
+Hardware/settings: Intel Xeon Platinum 8573C, 9 visible logical CPUs; Rust 1.100.0 /
+LLVM 23.1.5; Burn 0.22.1, CubeCL 0.11.4, Criterion 0.8.2; default Cargo bench
+profile, `f32`, no autodiff. CubeCL fusion and autotune are disabled. Each case
+uses 50 samples, a 1-second warmup, and a 2-second target measurement time.
+Runs were sequential, without concurrent local builds or benchmark runs.
+CPU fusion passed correctness tests separately. WGPU/CUDA compiled but have no
+runtime or timing results here because no GPU was available.
+
+To compare checkouts, copy `Cargo.toml`, `Cargo.lock`, `benches/tensor_ops.rs`, and
+`tests/support/backends.rs` from this revision into both. Set the same absolute
+`CARGO_TARGET_DIR` and toolchain. Run each pair in the indicated checkout; change
+`EINOPS_BACKEND` to `flex` for the other CPU backend:
+
+```bash
+# Baseline checkout
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=cpu cargo bench --locked --features test-cpu --bench tensor_ops -- 'rearrange_split_heads|_repeat/|reduce_global_mean' --save-baseline v0.1.0-multibackend-20261201
+
+# Optimized checkout
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=cpu cargo bench --locked --features test-cpu --bench tensor_ops -- 'rearrange_split_heads|_repeat/|reduce_global_mean' --baseline v0.1.0-multibackend-20261201
+```
+
 ## Reduce optimization — 2026-11-30
 
 Common `reduce` patterns now reduce native axes directly, avoiding intermediate
@@ -68,13 +204,17 @@ runner, not precise portable guarantees. These are Flex CPU call timings only.
 Both runs' means, medians, 95% confidence intervals, source hashes, and commands
 are retained in [the comparison data](benchmarks/reduce-flex-cpu-2026-11-30.json).
 
-To reproduce, put the current `benches/tensor_ops.rs` in both checkouts and use
-the same absolute `CARGO_TARGET_DIR`, toolchain, and lockfile. Run the first
-command in the baseline checkout and the second in the optimized checkout:
+For a fresh comparison, copy the current `Cargo.toml`, `Cargo.lock`,
+`benches/tensor_ops.rs`, and `tests/support/backends.rs` into both checkouts.
+Use the same absolute `CARGO_TARGET_DIR` and toolchain. Run the first
+clean/benchmark pair in the baseline checkout and the second pair in the
+optimized checkout:
 
 ```bash
-cargo bench --locked --bench tensor_ops -- reduce --save-baseline v0.1.0-reduce
-cargo bench --locked --bench tensor_ops -- reduce --baseline v0.1.0-reduce
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- reduce --save-baseline v0.1.0-reduce
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- reduce --baseline v0.1.0-reduce
 ```
 
 ## Repeat optimization — 2026-11-30
@@ -136,13 +276,17 @@ call latency only. Both runs' means, medians, 95% confidence intervals, source
 hashes, and commands are retained in
 [the comparison data](benchmarks/repeat-flex-cpu-2026-11-30.json).
 
-To reproduce, put the current `benches/tensor_ops.rs` in both checkouts and use
-the same absolute `CARGO_TARGET_DIR`, toolchain, and lockfile. Run the first
-command in the baseline checkout and the second in the optimized checkout:
+For a fresh comparison, copy the current `Cargo.toml`, `Cargo.lock`,
+`benches/tensor_ops.rs`, and `tests/support/backends.rs` into both checkouts.
+Use the same absolute `CARGO_TARGET_DIR` and toolchain. Run the first
+clean/benchmark pair in the baseline checkout and the second pair in the
+optimized checkout:
 
 ```bash
-cargo bench --locked --bench tensor_ops -- repeat --save-baseline v0.1.0-repeat-20261130
-cargo bench --locked --bench tensor_ops -- repeat --baseline v0.1.0-repeat-20261130
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- repeat --save-baseline v0.1.0-repeat-20261130
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- repeat --baseline v0.1.0-repeat-20261130
 ```
 
 ## Rearrange optimization — 2026-11-30
@@ -203,13 +347,17 @@ Both runs' mean/median estimates and 95% confidence intervals, source hashes,
 and exact commands are retained in
 [the comparison data](benchmarks/rearrange-flex-cpu-2026-11-30.json).
 
-To compare checkouts, use the same absolute `CARGO_TARGET_DIR` for both, with the
-same Rust toolchain and `Cargo.lock`. Run the first command in the baseline
-checkout and the second in the optimized checkout:
+For a fresh comparison, copy the current `Cargo.toml`, `Cargo.lock`,
+`benches/tensor_ops.rs`, and `tests/support/backends.rs` into both checkouts.
+Use the same absolute `CARGO_TARGET_DIR` and toolchain. Run the first
+clean/benchmark pair in the baseline checkout and the second pair in the
+optimized checkout:
 
 ```bash
-cargo bench --locked --bench tensor_ops -- rearrange --save-baseline v0.1.0-20261130
-cargo bench --locked --bench tensor_ops -- rearrange --baseline v0.1.0-20261130
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- rearrange --save-baseline v0.1.0-20261130
+cargo clean --release -p einops-rs
+EINOPS_BACKEND=flex cargo bench --locked --bench tensor_ops -- rearrange --baseline v0.1.0-20261130
 ```
 
 ## v0.1.0 baseline — 2026-11-26

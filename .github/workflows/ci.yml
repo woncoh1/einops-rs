@@ -9,6 +9,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
   RUSTDOCFLAGS: -D warnings
 
 jobs:
@@ -25,10 +27,16 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
       - run: cargo test --locked --all-features
+      - name: Check portable backends without fusion
+        run: cargo test --locked --features test-cpu --test backends --test reference
       - run: cargo test --locked --no-default-features
       - run: cargo doc --locked --all-features --no-deps
-      - name: Check benchmark correctness
-        run: cargo bench --locked --bench tensor_ops -- --test
+      - name: Check Flex benchmark correctness
+        run: cargo bench --locked --features test-cpu --bench tensor_ops -- --test
+      - name: Check CubeCL CPU benchmark correctness
+        env:
+          EINOPS_BACKEND: cpu
+        run: cargo bench --locked --features test-cpu --bench tensor_ops -- --test
 
   msrv:
     runs-on: ubuntu-latest

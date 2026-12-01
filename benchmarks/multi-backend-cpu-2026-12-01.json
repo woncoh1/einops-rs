@@ -1,0 +1,1275 @@
+{
+  "date": "2026-12-01",
+  "baseline_commit": "5b57d6229008d9edc2e700cce7ac9db48d300538",
+  "baseline_library_matches_tag": "v0.1.0",
+  "baseline_harness_note": "Only Cargo.toml, Cargo.lock, benches/tensor_ops.rs, and tests/support/backends.rs were copied into the baseline checkout. Library source remains unchanged.",
+  "optimized_library_commit": "f9861f87bcf4f268bc8cc8817f495d9fb8b4cc4d",
+  "optimized_library_note": "This PR changes validation and benchmarking only; the measured production source is identical to the optimized main branch.",
+  "source_sha256": {
+    "baseline_executor": "5398571f98465bd507ce6ad23fbbc7f0dfdb471ef54a32c7ec863bca7d6c8396",
+    "optimized_executor": "0bf3c241f9338f55be24bd3d81fef788be46e89c2c26c5fb7d000cd43829d718",
+    "benchmark_harness": "38be722ad5e1eefc71bad44f5770ad8d8387e77ff049381bf0ea133e4d89462d",
+    "backend_selector": "bcb6807e276a011c10632752a708dc973a83113025b435f5ecf621804c239f90",
+    "cargo_toml": "11c29b17ecd13cf98f953e1ad78b1fc3ec8b7fa09a5eb597bd46464abf61358d",
+    "cargo_lock": "b7f8c4fc06f3c71a9cb10c263b15944abce057be06eb801c164453f2e441e76f"
+  },
+  "verified_builds": {
+    "baseline": {
+      "benchmark_binary_sha256": "c57a98728ff0ba95a7c3f8f2e699cab743c64e64658a9300b05dd3da0a989225",
+      "executor_sha256": "5398571f98465bd507ce6ad23fbbc7f0dfdb471ef54a32c7ec863bca7d6c8396",
+      "library_rebuilt": true,
+      "benchmark_rebuilt": true
+    },
+    "optimized": {
+      "benchmark_binary_sha256": "f8666a3f6b6e2bdf6cf3d2142d8121f93f5aa1e8c952c5f52eb3b64c77b982c0",
+      "executor_sha256": "0bf3c241f9338f55be24bd3d81fef788be46e89c2c26c5fb7d000cd43829d718",
+      "library_rebuilt": true,
+      "benchmark_rebuilt": true
+    }
+  },
+  "commands": {
+    "before_each_version": "cargo +stable clean --offline --release -p einops-rs && cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops --no-run --message-format=json",
+    "baseline_flex": "EINOPS_BACKEND=flex cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- \"rearrange_split_heads|_repeat/|reduce_global_mean\" --save-baseline v0.1.0-multibackend-20261201",
+    "baseline_cpu": "EINOPS_BACKEND=cpu cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- \"rearrange_split_heads|_repeat/|reduce_global_mean\" --save-baseline v0.1.0-multibackend-20261201",
+    "optimized_flex": "EINOPS_BACKEND=flex cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- \"rearrange_split_heads|_repeat/|reduce_global_mean\" --baseline v0.1.0-multibackend-20261201",
+    "optimized_cpu": "EINOPS_BACKEND=cpu cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- \"rearrange_split_heads|_repeat/|reduce_global_mean\" --baseline v0.1.0-multibackend-20261201",
+    "shared_target_directory": "Use the same absolute CARGO_TARGET_DIR for all runs."
+  },
+  "execution_order": [
+    {
+      "version": "baseline",
+      "backend": "flex",
+      "started_at": "2026-12-01T12:56:36.744176+00:00",
+      "finished_at": "2026-12-01T12:57:45.446463+00:00"
+    },
+    {
+      "version": "baseline",
+      "backend": "cpu",
+      "started_at": "2026-12-01T12:57:45.645785+00:00",
+      "finished_at": "2026-12-01T12:58:55.169975+00:00"
+    },
+    {
+      "version": "optimized",
+      "backend": "flex",
+      "started_at": "2026-12-01T12:59:03.721888+00:00",
+      "finished_at": "2026-12-01T13:00:11.248699+00:00"
+    },
+    {
+      "version": "optimized",
+      "backend": "cpu",
+      "started_at": "2026-12-01T13:00:11.444231+00:00",
+      "finished_at": "2026-12-01T13:01:53.691940+00:00"
+    }
+  ],
+  "environment": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "visible_logical_cpus": 9,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "profile": "bench (Cargo default release optimizations)",
+    "rustflags": null,
+    "rayon_num_threads": null,
+    "burn": "0.22.1",
+    "cubecl": "0.11.4",
+    "cubecl_llvm_bundle": "23.1.0-4",
+    "backends": [
+      "Flex CPU",
+      "CubeCL CPU"
+    ],
+    "reported_devices": {
+      "flex": [
+        "Backend: flex; mode: eager; device: Device<Flex(Cpu)>",
+        "Device identity: None"
+      ],
+      "cpu": [
+        "Backend: cpu; mode: eager; device: Device<Cube(Cpu(CpuDevice))>",
+        "Device identity: Some(DeviceIdentity { name: \"INTEL(R) XEON(R) PLATINUM 8573C\", fingerprint: \"cpu_x86_64_load-512_f16-per-operation\", physical: None })"
+      ]
+    },
+    "features": [
+      "burn",
+      "test-cpu"
+    ],
+    "fusion": false,
+    "dtype": "f32",
+    "autodiff": false,
+    "criterion": "0.8.2",
+    "cubecl_autotune": false,
+    "burn_cubecl_features": [
+      "cpu",
+      "std"
+    ]
+  },
+  "criterion_settings": {
+    "sample_size": 50,
+    "untimed_operation_warmups": 3,
+    "warm_up_seconds": 1,
+    "measurement_seconds": 2,
+    "confidence_level": 0.95
+  },
+  "method": [
+    "Sequential runs on the same shared Linux runner, without concurrent local builds or benchmark runs.",
+    "Identical harness, backend selector, manifest, lockfile, inputs, toolchain, and release profile for both library versions.",
+    "A project-only cargo clean precedes each version; Cargo JSON confirms fresh library and benchmark builds from the intended checkout. Different executable SHA256 hashes are recorded; dependency artifacts and Criterion baselines are retained.",
+    "Collected estimate and sample files were verified as written during the corresponding successful run.",
+    "Inputs, correctness readbacks, and three explicit operation warmups are outside each timed iteration.",
+    "Includes runtime parsing/planning, input handle clone, operation, device synchronization, and output destruction.",
+    "The output remains alive until synchronization has completed all queued work; no host readback is timed.",
+    "All implementations check matching shapes/dtypes and numerical values within 1e-5 * max(abs(expected), 1).",
+    "Direct Burn controls are remeasured with the same backend in both runs.",
+    "Repeat has both materializing repeat_dim and broadcast expand controls. The report table uses expand.",
+    "Global mean reduces w then h in both paths; reduced axes are not combined.",
+    "Only representative head splitting, separate-axis repeat, and global mean cases are timed for this comparison; the full suite remains runnable."
+  ],
+  "limitations": [
+    "Shared-runner measurements vary; speedups are observations, not portable guarantees.",
+    "CPU fusion is tested for correctness separately; these performance measurements use eager execution.",
+    "WGPU and CUDA have no runtime or performance results because this environment exposes no GPU.",
+    "Completed-call latency excludes downstream consumers and end-to-end model computation."
+  ],
+  "reported_statistic": "Criterion mean point estimate; mean/median 95% confidence intervals retained, all durations in nanoseconds.",
+  "results": [
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_rearrange_split_heads",
+      "operation": "rearrange_split_heads",
+      "pattern": "b t (h d) -> b h t d",
+      "axes": {
+        "h": 4
+      },
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 7232.34808396113,
+          "mean_95_ci_ns": [
+            6945.021983078522,
+            7564.40697661782
+          ],
+          "median_ns": 6939.8958396656535,
+          "median_95_ci_ns": [
+            6635.5543520309475,
+            7382.532165206509
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 4497.722198432128,
+          "mean_95_ci_ns": [
+            4361.246174162214,
+            4655.540668127349
+          ],
+          "median_ns": 4272.373817204301,
+          "median_95_ci_ns": [
+            4217.721877584781,
+            4411.468624518285
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 343.0991567907887,
+          "mean_95_ci_ns": [
+            336.980827604325,
+            350.49887602430863
+          ],
+          "median_ns": 338.1025818537221,
+          "median_95_ci_ns": [
+            330.9483936425197,
+            348.0516153553782
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 340.7238153280007,
+          "mean_95_ci_ns": [
+            331.9289378096438,
+            351.2837981648828
+          ],
+          "median_ns": 329.9627107498809,
+          "median_95_ci_ns": [
+            325.8367382615398,
+            333.1549630754638
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.6080023987435845
+    },
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_rearrange_split_heads",
+      "operation": "rearrange_split_heads",
+      "pattern": "b t (h d) -> b h t d",
+      "axes": {
+        "h": 8
+      },
+      "size": "medium",
+      "input_shape": [
+        8,
+        128,
+        256
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 260652.83361458447,
+          "mean_95_ci_ns": [
+            249439.0758986013,
+            274612.1276494322
+          ],
+          "median_ns": 255865.1694805195,
+          "median_95_ci_ns": [
+            245729.17789115646,
+            260016.8705357143
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 5685.729188550597,
+          "mean_95_ci_ns": [
+            5532.734179166713,
+            5877.180028949392
+          ],
+          "median_ns": 5602.631280260338,
+          "median_95_ci_ns": [
+            5461.052150170648,
+            5735.472105070698
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 341.7301044887533,
+          "mean_95_ci_ns": [
+            335.2754907588428,
+            349.0625501794339
+          ],
+          "median_ns": 335.4508736827678,
+          "median_95_ci_ns": [
+            330.40211959066414,
+            338.01274113073555
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 340.9010775645376,
+          "mean_95_ci_ns": [
+            330.94268167728734,
+            355.88453968227054
+          ],
+          "median_ns": 328.5978529019558,
+          "median_95_ci_ns": [
+            325.0488555658484,
+            331.0404149418133
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 45.84334303847312
+    },
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_repeat",
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "axes": {
+        "r": 4
+      },
+      "size": "small",
+      "input_shape": [
+        4,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 5502.735967658114,
+          "mean_95_ci_ns": [
+            5160.05283566632,
+            5920.990415249166
+          ],
+          "median_ns": 4987.431254755897,
+          "median_95_ci_ns": [
+            4784.1114014711575,
+            5389.078397212544
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 3739.4558254522453,
+          "mean_95_ci_ns": [
+            3656.081130680295,
+            3851.7154447186485
+          ],
+          "median_ns": 3598.99950323513,
+          "median_95_ci_ns": [
+            3583.2095345146786,
+            3690.1642772686964
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 676.3044427048949,
+          "mean_95_ci_ns": [
+            650.2306714584723,
+            712.8689318642301
+          ],
+          "median_ns": 661.9713567419947,
+          "median_95_ci_ns": [
+            630.7904874213837,
+            681.2826013277429
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 738.47726227982,
+          "mean_95_ci_ns": [
+            712.5033380373341,
+            767.6814998636014
+          ],
+          "median_ns": 704.1154043730243,
+          "median_95_ci_ns": [
+            691.1843197517856,
+            731.2319735059461
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 433.2627466342356,
+          "mean_95_ci_ns": [
+            422.73873842161134,
+            445.06887243587477
+          ],
+          "median_ns": 415.21067625661374,
+          "median_95_ci_ns": [
+            412.381715453012,
+            429.3628941565804
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 429.0399318943862,
+          "mean_95_ci_ns": [
+            418.6972878484777,
+            440.9379257688696
+          ],
+          "median_ns": 430.150043952824,
+          "median_95_ci_ns": [
+            417.4820703814563,
+            441.6835402953211
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.4715338874186645
+    },
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_repeat",
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "axes": {
+        "r": 4
+      },
+      "size": "medium",
+      "input_shape": [
+        128,
+        256
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 37049.42800324367,
+          "mean_95_ci_ns": [
+            34924.731459429546,
+            39606.63567414366
+          ],
+          "median_ns": 33750.0970169677,
+          "median_95_ci_ns": [
+            33545.419642857145,
+            34011.13293650794
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 3909.9728508259245,
+          "mean_95_ci_ns": [
+            3676.553278301684,
+            4240.370925512311
+          ],
+          "median_ns": 3623.387829729315,
+          "median_95_ci_ns": [
+            3593.061614610002,
+            3672.335769980507
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 32232.502401815495,
+          "mean_95_ci_ns": [
+            30726.633361448905,
+            34354.732566280545
+          ],
+          "median_ns": 30607.044809228042,
+          "median_95_ci_ns": [
+            30081.751457725946,
+            31244.14640638864
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 35153.95000962929,
+          "mean_95_ci_ns": [
+            32983.65236932047,
+            38377.27234795583
+          ],
+          "median_ns": 33294.54153846153,
+          "median_95_ci_ns": [
+            32406.704347826086,
+            34575.57357142857
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 427.68571925631875,
+          "mean_95_ci_ns": [
+            419.1680589257522,
+            436.82852491871387
+          ],
+          "median_ns": 427.02039044321674,
+          "median_95_ci_ns": [
+            411.93127776326105,
+            441.1674859165994
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 757.8637807247369,
+          "mean_95_ci_ns": [
+            691.2218991916991,
+            826.4144136369378
+          ],
+          "median_ns": 718.622211859528,
+          "median_95_ci_ns": [
+            600.0735751295337,
+            824.0289841419375
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 9.475622828280642
+    },
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_reduce_global_mean",
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "axes": {},
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        4,
+        8
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 8322.114576612099,
+          "mean_95_ci_ns": [
+            7969.743143006026,
+            8717.80118808936
+          ],
+          "median_ns": 7946.928693773127,
+          "median_95_ci_ns": [
+            7624.49231678487,
+            8575.081318681317
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 5375.354178510547,
+          "mean_95_ci_ns": [
+            5202.956948485986,
+            5582.593952036851
+          ],
+          "median_ns": 5134.4000414064885,
+          "median_95_ci_ns": [
+            5060.8036069651735,
+            5354.46197583511
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 1177.3804984507487,
+          "mean_95_ci_ns": [
+            1124.7453992062706,
+            1248.680863957823
+          ],
+          "median_ns": 1122.3587107548851,
+          "median_95_ci_ns": [
+            1091.207486736833,
+            1145.7450958370769
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 1058.939439111721,
+          "mean_95_ci_ns": [
+            1042.5029803948717,
+            1078.3643276601765
+          ],
+          "median_ns": 1031.9959213967627,
+          "median_95_ci_ns": [
+            1024.9152822068395,
+            1054.162316244327
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 1.5481983698640798
+    },
+    {
+      "backend": "Flex",
+      "criterion_group": "flex_eager_reduce_global_mean",
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "axes": {},
+      "size": "medium",
+      "input_shape": [
+        8,
+        32,
+        32,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 790521.6390350481,
+          "mean_95_ci_ns": [
+            755922.5612242173,
+            832888.6145566943
+          ],
+          "median_ns": 744817.4222222222,
+          "median_95_ci_ns": [
+            734993.7873498498,
+            762543.4583333334
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 117936.97288059122,
+          "mean_95_ci_ns": [
+            111027.73069701839,
+            125818.15273192721
+          ],
+          "median_ns": 109386.27058823529,
+          "median_95_ci_ns": [
+            103978.77474892396,
+            114036.45034377387
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 124045.67822000472,
+          "mean_95_ci_ns": [
+            112899.2040810735,
+            136747.08565919707
+          ],
+          "median_ns": 112914.52471116817,
+          "median_95_ci_ns": [
+            98850.61287878788,
+            127482.57575757576
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 95584.89655980526,
+          "mean_95_ci_ns": [
+            93358.84064895133,
+            98035.58004298827
+          ],
+          "median_ns": 94364.08574507388,
+          "median_95_ci_ns": [
+            90518.15416666666,
+            97792.541015625
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 6.702916140093193
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_rearrange_split_heads",
+      "operation": "rearrange_split_heads",
+      "pattern": "b t (h d) -> b h t d",
+      "axes": {
+        "h": 4
+      },
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 141481.02967813,
+          "mean_95_ci_ns": [
+            108340.98793972694,
+            181495.0972821833
+          ],
+          "median_ns": 87095.38505494506,
+          "median_95_ci_ns": [
+            76242.78571428571,
+            117854.5163265306
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 24034.096430204114,
+          "mean_95_ci_ns": [
+            23325.206398368522,
+            24812.487678248523
+          ],
+          "median_ns": 23206.79447761194,
+          "median_95_ci_ns": [
+            22591.992260917636,
+            24257.691938856442
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 21734.980952011334,
+          "mean_95_ci_ns": [
+            19771.595640207706,
+            23990.218133864924
+          ],
+          "median_ns": 18768.124457499733,
+          "median_95_ci_ns": [
+            17371.818154127322,
+            21649.794515793128
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 8719.798054614506,
+          "mean_95_ci_ns": [
+            8191.944614222837,
+            9331.933833758088
+          ],
+          "median_ns": 8637.994516928158,
+          "median_95_ci_ns": [
+            8096.653901734104,
+            9128.270644905362
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 5.886679787983543
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_rearrange_split_heads",
+      "operation": "rearrange_split_heads",
+      "pattern": "b t (h d) -> b h t d",
+      "axes": {
+        "h": 8
+      },
+      "size": "medium",
+      "input_shape": [
+        8,
+        128,
+        256
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 604726.2611821997,
+          "mean_95_ci_ns": [
+            558346.0746001885,
+            653993.7586065262
+          ],
+          "median_ns": 593188.9045138889,
+          "median_95_ci_ns": [
+            533510.779375765,
+            631067.6901470588
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 27661.257505596146,
+          "mean_95_ci_ns": [
+            25420.965469921623,
+            30294.41041457605
+          ],
+          "median_ns": 25282.373015873018,
+          "median_95_ci_ns": [
+            24596.5376984127,
+            26449.703907203908
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 16377.071784587504,
+          "mean_95_ci_ns": [
+            15982.984027867125,
+            16835.49536263729
+          ],
+          "median_ns": 15925.978354978355,
+          "median_95_ci_ns": [
+            15647.672717723453,
+            16054.759904237177
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 16372.68566341409,
+          "mean_95_ci_ns": [
+            15708.281264857374,
+            17126.77660450393
+          ],
+          "median_ns": 15593.966358632098,
+          "median_95_ci_ns": [
+            15179.582308114566,
+            16181.98072894847
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 21.861849956020894
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_repeat",
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "axes": {
+        "r": 4
+      },
+      "size": "small",
+      "input_shape": [
+        4,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 105559.20102158202,
+          "mean_95_ci_ns": [
+            85451.91021458866,
+            131188.79053962952
+          ],
+          "median_ns": 71906.68015180877,
+          "median_95_ci_ns": [
+            61370.49976689977,
+            99438.66788671023
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 27458.438564580883,
+          "mean_95_ci_ns": [
+            26321.307731571243,
+            28658.18505110634
+          ],
+          "median_ns": 26365.050591920157,
+          "median_95_ci_ns": [
+            25651.89563523886,
+            27639.81868131868
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 21447.33344626081,
+          "mean_95_ci_ns": [
+            19914.033526339193,
+            23121.73209443724
+          ],
+          "median_ns": 19975.00934721918,
+          "median_95_ci_ns": [
+            18208.531655844155,
+            22299.50914547637
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 18060.722489201675,
+          "mean_95_ci_ns": [
+            17456.73933530832,
+            18816.324746046834
+          ],
+          "median_ns": 17383.30194128788,
+          "median_95_ci_ns": [
+            16965.801614679964,
+            17730.83252494457
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 17089.51203380198,
+          "mean_95_ci_ns": [
+            16549.247327119327,
+            17692.0661828616
+          ],
+          "median_ns": 16618.033866279067,
+          "median_95_ci_ns": [
+            15902.703488372092,
+            17274.761590608156
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 17927.67321348428,
+          "mean_95_ci_ns": [
+            16359.777943969604,
+            19552.07678057857
+          ],
+          "median_ns": 18124.771543209878,
+          "median_95_ci_ns": [
+            17484.389473438085,
+            18420.27998100665
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 3.844326427131391
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_repeat",
+      "operation": "repeat",
+      "pattern": "b d -> b r d",
+      "axes": {
+        "r": 4
+      },
+      "size": "medium",
+      "input_shape": [
+        128,
+        256
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 115785.64229924008,
+          "mean_95_ci_ns": [
+            110003.60679154177,
+            123052.30885653604
+          ],
+          "median_ns": 110043.49356368564,
+          "median_95_ci_ns": [
+            104742.65833333334,
+            118549.29301075268
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 26929.16732077636,
+          "mean_95_ci_ns": [
+            25030.188783238325,
+            29212.92872651309
+          ],
+          "median_ns": 24639.910064538635,
+          "median_95_ci_ns": [
+            23310.341114058356,
+            26407.905494505496
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 16855.014030230883,
+          "mean_95_ci_ns": [
+            16209.587061061573,
+            17597.185148862067
+          ],
+          "median_ns": 15892.461095297029,
+          "median_95_ci_ns": [
+            15558.991292206143,
+            16564.182748274827
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 20073.153522360244,
+          "mean_95_ci_ns": [
+            17698.73468938264,
+            23143.20174792927
+          ],
+          "median_ns": 16636.613164893617,
+          "median_95_ci_ns": [
+            15623.528368794327,
+            18185.14547253835
+          ]
+        }
+      },
+      "direct_burn_expand": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 17441.743530772634,
+          "mean_95_ci_ns": [
+            16897.84627600559,
+            18035.607484443037
+          ],
+          "median_ns": 16946.04557050093,
+          "median_95_ci_ns": [
+            16547.697886297377,
+            17567.521558623448
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 19172.074428791806,
+          "mean_95_ci_ns": [
+            17789.155270956853,
+            20896.0676184463
+          ],
+          "median_ns": 17512.99714980115,
+          "median_95_ci_ns": [
+            17082.6612427661,
+            18426.4947108067
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 4.299636929728209
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_reduce_global_mean",
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "axes": {},
+      "size": "small",
+      "input_shape": [
+        2,
+        8,
+        4,
+        8
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 140054.4406651162,
+          "mean_95_ci_ns": [
+            125801.37156784926,
+            157315.04090869403
+          ],
+          "median_ns": 119547.92916666667,
+          "median_95_ci_ns": [
+            114932.25800945377,
+            134219.88095238095
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 2449593.2920214813,
+          "mean_95_ci_ns": [
+            2018748.3263485322,
+            2875132.8063367684
+          ],
+          "median_ns": 2615053.40974026,
+          "median_95_ci_ns": [
+            1572482.17007992,
+            3683972.968019785
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 68680.02247107662,
+          "mean_95_ci_ns": [
+            61354.32929149788,
+            77606.07193504814
+          ],
+          "median_ns": 63666.07430220075,
+          "median_95_ci_ns": [
+            61073.43487237237,
+            67097.98539624183
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 123519.61761940272,
+          "mean_95_ci_ns": [
+            114490.12139342073,
+            134222.48811508756
+          ],
+          "median_ns": 111317.47454331382,
+          "median_95_ci_ns": [
+            106041.1983805668,
+            125988.72805719922
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 0.05717456898713945
+    },
+    {
+      "backend": "CubeCL CPU",
+      "criterion_group": "cpu_eager_reduce_global_mean",
+      "operation": "reduce_global_mean",
+      "pattern": "b c h w -> b c",
+      "axes": {},
+      "size": "medium",
+      "input_shape": [
+        8,
+        32,
+        32,
+        32
+      ],
+      "einops_rs": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 178620.73312827057,
+          "mean_95_ci_ns": [
+            165686.05030586635,
+            193714.92161326553
+          ],
+          "median_ns": 167520.6296296296,
+          "median_95_ci_ns": [
+            152724.35947712418,
+            175408.577562724
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 231288.40090382128,
+          "mean_95_ci_ns": [
+            208667.52183553608,
+            257843.4549091588
+          ],
+          "median_ns": 203587.71809210526,
+          "median_95_ci_ns": [
+            189820.61333333334,
+            224285.25
+          ]
+        }
+      },
+      "direct_burn": {
+        "v0.1.0_run": {
+          "sample_count": 50,
+          "mean_ns": 165053.52089451172,
+          "mean_95_ci_ns": [
+            152430.50544275704,
+            179906.29637456575
+          ],
+          "median_ns": 147103.0651737968,
+          "median_95_ci_ns": [
+            136827.195,
+            165171.515625
+          ]
+        },
+        "optimized_run": {
+          "sample_count": 50,
+          "mean_ns": 187749.94792527388,
+          "mean_95_ci_ns": [
+            170170.58405803095,
+            208092.6589535317
+          ],
+          "median_ns": 161694.94276960782,
+          "median_95_ci_ns": [
+            150617.88927383593,
+            185422.3400974026
+          ]
+        }
+      },
+      "einops_rs_mean_speedup": 0.7722857368993097
+    }
+  ],
+  "cpu_reduction_followup": {
+    "reason": "Investigate the sharp, time-varying slowdown in the initial CubeCL CPU small global-mean measurement.",
+    "initial_results_retained": true,
+    "output_isolation": "Separate CRITERION_HOME=/tmp/einops-rs-multibackend-bench/criterion-reduce-followup preserved every initial Criterion estimate and sample file.",
+    "settings": "Same f32 inputs, sample count, warmup, measurement time, eager backend, source, and profile as the initial comparison.",
+    "verified_builds": {
+      "baseline": {
+        "benchmark_binary_sha256": "c57a98728ff0ba95a7c3f8f2e699cab743c64e64658a9300b05dd3da0a989225",
+        "executor_sha256": "5398571f98465bd507ce6ad23fbbc7f0dfdb471ef54a32c7ec863bca7d6c8396",
+        "library_rebuilt": true,
+        "benchmark_rebuilt": true
+      },
+      "optimized": {
+        "benchmark_binary_sha256": "f8666a3f6b6e2bdf6cf3d2142d8121f93f5aa1e8c952c5f52eb3b64c77b982c0",
+        "executor_sha256": "0bf3c241f9338f55be24bd3d81fef788be46e89c2c26c5fb7d000cd43829d718",
+        "library_rebuilt": true,
+        "benchmark_rebuilt": true
+      }
+    },
+    "commands": {
+      "baseline": "CRITERION_HOME=/tmp/einops-rs-multibackend-bench/criterion-reduce-followup EINOPS_BACKEND=cpu cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- reduce_global_mean --save-baseline v0.1.0-cpu-reduce-followup-20261201",
+      "optimized": "CRITERION_HOME=/tmp/einops-rs-multibackend-bench/criterion-reduce-followup EINOPS_BACKEND=cpu cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops -- reduce_global_mean --baseline v0.1.0-cpu-reduce-followup-20261201",
+      "before_each_version": "cargo +stable clean --offline --release -p einops-rs && cargo +stable bench --locked --offline --features test-cpu --bench tensor_ops --no-run --message-format=json"
+    },
+    "execution_order": [
+      {
+        "version": "baseline",
+        "backend": "cpu",
+        "started_at": "2026-12-01T13:03:39.647213+00:00",
+        "finished_at": "2026-12-01T13:04:04.262224+00:00"
+      },
+      {
+        "version": "optimized",
+        "backend": "cpu",
+        "started_at": "2026-12-01T13:04:13.857565+00:00",
+        "finished_at": "2026-12-01T13:04:34.217852+00:00"
+      }
+    ],
+    "results": [
+      {
+        "size": "small",
+        "input_shape": [
+          2,
+          8,
+          4,
+          8
+        ],
+        "einops_rs": {
+          "v0.1.0_run": {
+            "sample_count": 50,
+            "mean_ns": 1259364.7372991135,
+            "mean_95_ci_ns": [
+              1021187.5095470801,
+              1533926.4749441082
+            ],
+            "median_ns": 1008229.3825396826,
+            "median_95_ci_ns": [
+              874292.5455069125,
+              1187735.2873641304
+            ]
+          },
+          "optimized_run": {
+            "sample_count": 50,
+            "mean_ns": 86376.51944414333,
+            "mean_95_ci_ns": [
+              78555.96921973386,
+              95646.039371148
+            ],
+            "median_ns": 76135.1720959596,
+            "median_95_ci_ns": [
+              73124.82121212121,
+              79455.42367149759
+            ]
+          }
+        },
+        "direct_burn": {
+          "v0.1.0_run": {
+            "sample_count": 50,
+            "mean_ns": 756819.3072182926,
+            "mean_95_ci_ns": [
+              641141.721685694,
+              883474.8831730683
+            ],
+            "median_ns": 658962.369047619,
+            "median_95_ci_ns": [
+              572094.7163120568,
+              766598.9944444444
+            ]
+          },
+          "optimized_run": {
+            "sample_count": 50,
+            "mean_ns": 84114.01704236507,
+            "mean_95_ci_ns": [
+              78730.72634879596,
+              91024.05164908519
+            ],
+            "median_ns": 78566.20394736843,
+            "median_95_ci_ns": [
+              74311.25400457667,
+              86500.32894736843
+            ]
+          }
+        },
+        "einops_rs_mean_speedup": 14.579943084109804
+      },
+      {
+        "size": "medium",
+        "input_shape": [
+          8,
+          32,
+          32,
+          32
+        ],
+        "einops_rs": {
+          "v0.1.0_run": {
+            "sample_count": 50,
+            "mean_ns": 1638651.3708310418,
+            "mean_95_ci_ns": [
+              1377098.1974068955,
+              1963595.2872286462
+            ],
+            "median_ns": 1375755.3928571427,
+            "median_95_ci_ns": [
+              1194067.5,
+              1528755.018939394
+            ]
+          },
+          "optimized_run": {
+            "sample_count": 50,
+            "mean_ns": 177314.82068750059,
+            "mean_95_ci_ns": [
+              164841.9234875462,
+              192393.80078820116
+            ],
+            "median_ns": 163876.4147930922,
+            "median_95_ci_ns": [
+              154517.87037037036,
+              179928.827195919
+            ]
+          }
+        },
+        "direct_burn": {
+          "v0.1.0_run": {
+            "sample_count": 50,
+            "mean_ns": 1079344.431067464,
+            "mean_95_ci_ns": [
+              863090.0123855157,
+              1322421.153682604
+            ],
+            "median_ns": 933780.0414614121,
+            "median_95_ci_ns": [
+              667634.3055555555,
+              1224531.3863636365
+            ]
+          },
+          "optimized_run": {
+            "sample_count": 50,
+            "mean_ns": 173700.6647961883,
+            "mean_95_ci_ns": [
+              161678.5478732016,
+              187756.01737192084
+            ],
+            "median_ns": 157517.45061728393,
+            "median_95_ci_ns": [
+              148810.3500631313,
+              178319.61561561562
+            ]
+          }
+        },
+        "einops_rs_mean_speedup": 9.241480009835156
+      }
+    ],
+    "interpretation": "Both the library and unchanged native controls varied sharply between runs; no stable CubeCL CPU reduction gain or regression is established by these shared-runner observations."
+  }
+}
