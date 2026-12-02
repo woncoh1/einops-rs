@@ -1,12 +1,14 @@
-//! End-to-end latency on Burn's eager Flex CPU backend, with f32 and no autodiff.
+//! Completed-operation latency on an explicit Burn backend, with f32 and no autodiff.
+//! EINOPS_BACKEND selects flex (default), cpu, wgpu, or cuda; optional backends
+//! need their test-* Cargo feature. Names include backend and fusion mode.
 //!
 //! Inputs are constructed and results compared before timing. Each path includes
 //! an input-handle clone, the operation, device synchronization, and output drop.
-//! Flex synchronization is a no-op; it is kept symmetric and explicit here.
+//! Synchronization drains fusion and waits for execution while the output lives.
 //! No tensor-to-host conversion occurs inside a timed iteration.
 //!
-//! Direct Burn may retain a strided view for split_heads, while einops-rs may
-//! materialize it. Logical values and shapes match; storage layouts need not.
+//! Storage behavior is backend-dependent; correctness compares logical values
+//! and shapes, without requiring identical storage layouts.
 //! Repeat includes both a materializing repeat_dim reference (direct_burn) and
 //! a broadcast-view expand reference (direct_burn_expand). Merging the repeated
 //! axis into a data axis requires materialization. Only result creation is timed.
@@ -20,6 +22,42 @@ use criterion::{
     BenchmarkGroup, BenchmarkId, Criterion, criterion_group, criterion_main, measurement::WallTime,
 };
 use einops_rs::{Reduction, parse_shape, rearrange, reduce, repeat};
+
+#[path = "../tests/support/backends.rs"]
+mod backend_devices;
+
+fn benchmark_device() -> (String, Device) {
+    let backend = match std::env::var("EINOPS_BACKEND") {
+        Ok(value) => value,
+        Err(std::env::VarError::NotPresent) => "flex".to_owned(),
+        Err(error) => panic!("invalid EINOPS_BACKEND: {error}"),
+    };
+    let device = match backend.as_str() {
+        "flex" => backend_devices::flex(),
+        #[cfg(feature = "test-cpu")]
+        "cpu" => backend_devices::cpu(),
+        #[cfg(not(feature = "test-cpu"))]
+        "cpu" => panic!("EINOPS_BACKEND=cpu requires --features test-cpu"),
+        #[cfg(feature = "test-wgpu")]
+        "wgpu" => backend_devices::wgpu(),
+        #[cfg(not(feature = "test-wgpu"))]
+        "wgpu" => panic!("EINOPS_BACKEND=wgpu requires --features test-wgpu"),
+        #[cfg(feature = "test-cuda")]
+        "cuda" => backend_devices::cuda(),
+        #[cfg(not(feature = "test-cuda"))]
+        "cuda" => panic!("EINOPS_BACKEND=cuda requires --features test-cuda"),
+        other => panic!("unknown EINOPS_BACKEND={other:?}; choose flex, cpu, wgpu, or cuda"),
+    };
+    let mode = if backend != "flex" && cfg!(feature = "test-fusion") {
+        "fusion"
+    } else {
+        "eager"
+    };
+    eprintln!("Backend: {backend}; mode: {mode}; device: {device:?}");
+    #[cfg(any(feature = "test-cpu", feature = "test-wgpu", feature = "test-cuda"))]
+    eprintln!("Device identity: {:?}", device.identity());
+    (format!("{backend}_{mode}"), device)
+}
 
 fn input<const D: usize>(shape: [usize; D], device: &Device) -> Tensor<D> {
     let values: Vec<f32> = (0..shape.iter().product::<usize>())
@@ -67,6 +105,12 @@ fn bench_implementation<const IN: usize, const OUT: usize>(
     device: &Device,
     operation: impl Fn(Tensor<IN>) -> Tensor<OUT>,
 ) {
+    // Compile/warm the same operation before Criterion's own timed warmup.
+    for _ in 0..3 {
+        let output = operation(input.clone());
+        device.sync().unwrap();
+        black_box(output);
+    }
     group.bench_function(BenchmarkId::new(name, size), |b| {
         b.iter(|| {
             let output = operation(black_box(input.clone()));
@@ -96,9 +140,9 @@ fn bench_repeat<const OUT: usize>(
 }
 
 fn tensor_ops(c: &mut Criterion) {
-    let device = Device::flex();
+    let (backend, device) = benchmark_device();
 
-    let mut group = c.benchmark_group("rearrange_flatten");
+    let mut group = c.benchmark_group(format!("{backend}_rearrange_flatten"));
     for (size, [batch, time, width]) in [("small", [2, 8, 32]), ("medium", [8, 128, 256])] {
         bench_pair(
             &mut group,
@@ -111,7 +155,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("rearrange_split_heads");
+    let mut group = c.benchmark_group(format!("{backend}_rearrange_split_heads"));
     for (size, [batch, time, width], heads) in
         [("small", [2, 8, 32], 4), ("medium", [8, 128, 256], 8)]
     {
@@ -129,7 +173,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("rearrange_permute_merge");
+    let mut group = c.benchmark_group(format!("{backend}_rearrange_permute_merge"));
     for (size, [batch, height, width, channels]) in
         [("small", [2, 4, 4, 8]), ("medium", [8, 32, 32, 32])]
     {
@@ -148,7 +192,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("repeat");
+    let mut group = c.benchmark_group(format!("{backend}_repeat"));
     let copies = 4;
     for (size, [batch, width]) in [("small", [4, 32]), ("medium", [128, 256])] {
         bench_repeat(
@@ -163,7 +207,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("repeat_merge");
+    let mut group = c.benchmark_group(format!("{backend}_repeat_merge"));
     for (size, [batch, width]) in [("small", [4, 32]), ("medium", [128, 256])] {
         bench_repeat(
             &mut group,
@@ -185,7 +229,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("reduce_mean");
+    let mut group = c.benchmark_group(format!("{backend}_reduce_mean"));
     for (size, [batch, time, width]) in [("small", [2, 8, 32]), ("medium", [8, 128, 256])] {
         bench_pair(
             &mut group,
@@ -198,7 +242,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("reduce_mean_strided");
+    let mut group = c.benchmark_group(format!("{backend}_reduce_mean_strided"));
     for (size, [batch, time, width]) in [("small", [2, 8, 32]), ("medium", [8, 128, 256])] {
         bench_pair(
             &mut group,
@@ -212,7 +256,7 @@ fn tensor_ops(c: &mut Criterion) {
     }
     group.finish();
 
-    let mut group = c.benchmark_group("reduce_global_mean");
+    let mut group = c.benchmark_group(format!("{backend}_reduce_global_mean"));
     for (size, [batch, channels, height, width]) in
         [("small", [2, 8, 4, 8]), ("medium", [8, 32, 32, 32])]
     {

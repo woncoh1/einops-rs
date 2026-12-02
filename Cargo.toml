@@ -15,6 +15,10 @@ include = ["src/**", "tests/**", "examples/**", "benches/**", "benchmarks/**", "
 [features]
 default = ["burn"]
 burn = ["dep:burn-tensor"]
+test-cpu = ["burn", "burn-tensor/cpu"]
+test-wgpu = ["burn", "burn-tensor/wgpu"]
+test-cuda = ["burn", "burn-tensor/cuda"]
+test-fusion = ["burn", "burn-tensor/fusion"]
 
 [dependencies]
 burn-tensor = { version = "0.22.1", optional = true, default-features = false, features = ["std", "extension"] }
