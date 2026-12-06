@@ -30,7 +30,12 @@ jobs:
       - name: Check portable backends without fusion
         run: cargo test --locked --features test-cpu --test backends --test reference
       - run: cargo test --locked --no-default-features
+      - name: Check documentation with default features
+        run: cargo doc --locked --no-deps
       - run: cargo doc --locked --all-features --no-deps
+      - run: cargo run --locked --example basics
+      - name: Check release package
+        run: cargo publish --locked --dry-run
       - name: Check Flex benchmark correctness
         run: cargo bench --locked --features test-cpu --bench tensor_ops -- --test
       - name: Check CubeCL CPU benchmark correctness

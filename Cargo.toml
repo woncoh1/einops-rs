@@ -1,6 +1,6 @@
 [package]
 name = "einops-rs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Readable tensor rearrangement, reduction, and repetition for Burn"
@@ -35,9 +35,6 @@ required-features = ["burn"]
 [[example]]
 name = "basics"
 required-features = ["burn"]
-
-[package.metadata.docs.rs]
-all-features = true
 
 [lints.rust]
 unsafe_code = "forbid"
