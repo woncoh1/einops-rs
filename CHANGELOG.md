@@ -5,6 +5,7 @@
 Release preparation. CUDA/WGPU hardware validation and publication are pending.
 The public API, Rust 1.95 minimum, and Burn 0.22.1 support are unchanged.
 
+- Replace the yanked `pin-project-lite` 0.2.18 in the lockfile with 0.2.19.
 - Share reference and regression tests across Flex and CubeCL CPU, with optional
   WGPU/CUDA targets and backend-selectable, synchronized benchmarks.
 - Reduce common patterns directly along native Burn axes, avoiding intermediate
