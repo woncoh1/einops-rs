@@ -8,9 +8,9 @@ implementation, not an official Einops project.
 
 ## Install
 
-Version **0.1.0** requires **Rust 1.95+** and supports **Burn 0.22.1**.
-This source release is ready for GitHub; it has not been published to crates.io.
-Use a local checkout alongside your application:
+Version **0.2.0** is being prepared. It requires **Rust 1.95+** and supports
+**Burn 0.22.1**. The crate has not been published to crates.io; use a local
+checkout alongside your application:
 
 ```toml
 [dependencies]
@@ -101,7 +101,7 @@ let shape = parse_shape(&[2, 3, 16, 16], "batch 3 ...").unwrap();
 assert_eq!(shape["batch"], 2);
 ```
 
-## Scope of 0.1.0
+## Scope of 0.2.0
 
 - Patterns and dimension sizes are validated at runtime and return descriptive
   errors. The API uses ordinary functions, with output rank represented in the
@@ -122,9 +122,10 @@ einops-rs = { path = "../einops-rs", default-features = false }
 
 ## Development
 
-`rust-toolchain.toml` installs rustfmt, Clippy, and rust-analyzer through rustup.
-Use the default Rust formatting style with `cargo fmt --all`. The included
-VS Code/VSCodium settings format on save and run Clippy in the editor.
+`rust-toolchain.toml` selects stable Rust with rustfmt and Clippy. Install the
+recommended rust-analyzer extension in VS Code/VSCodium; the included settings
+format on save and run Clippy in the editor. Use the default Rust formatting
+style with `cargo fmt --all`.
 
 ```bash
 cargo fmt --all -- --check
@@ -149,9 +150,16 @@ require hardware and an explicit `--ignored` run. `test-fusion` enables Burn's
 fusion layer on CubeCL backends. See [backend checks](BENCHMARKS.md#multi-backend-checks)
 for commands and coverage. CubeCL CPU/CUDA builds download a verified LLVM bundle.
 
-See [RELEASING.md](RELEASING.md) to push the project to GitHub and tag `v0.1.0`.
+Flex and CubeCL CPU have runtime coverage. **CUDA and WGPU hardware validation
+is pending** and will be recorded in a follow-up PR before v0.2.0 is released.
+See [RELEASING.md](RELEASING.md) for the release checklist.
 
 ## Benchmarks
+
+Version 0.2.0 optimizes common `rearrange`, `repeat`, and `reduce` patterns with
+fewer Burn operations and fewer unnecessary reshapes and copies. Views are
+preserved where the backend and layout allow; other patterns retain the general
+fallback. The public API is unchanged.
 
 [Criterion](https://github.com/criterion-rs/criterion.rs) compares these operations
 with equivalent handwritten Burn code. Flex is the default backend:

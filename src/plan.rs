@@ -70,7 +70,7 @@ pub(crate) fn plan(
         return Err(Error::new(
             ErrorKind::Unsupported,
             pattern,
-            "zero-length dimensions are not supported by tensor operations in 0.1.0",
+            "zero-length dimensions are not supported by tensor operations",
         ));
     }
     product(shape.iter().copied(), pattern)?;

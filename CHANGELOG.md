@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — Unreleased
+
+Release preparation. CUDA/WGPU hardware validation and publication are pending.
+The public API, Rust 1.95 minimum, and Burn 0.22.1 support are unchanged.
 
 - Share reference and regression tests across Flex and CubeCL CPU, with optional
   WGPU/CUDA targets and backend-selectable, synchronized benchmarks.
